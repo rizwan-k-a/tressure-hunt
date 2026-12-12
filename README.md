@@ -56,7 +56,7 @@ Full coordinator guide (A4, 1 cm margins): [Word](Sentence_Hunt_Game_Plan.docx) 
 2. Tie: more unused hearts wins.
 3. Still tied: fewer wrong answers wins.
 
-Question Sets A and B (2 questions each of Technical, English, Aptitude, Logical and AI) with answers and clues are in the coordinator guide.
+Question Sets A and B each cover technical knowledge, office-themed English, aptitude, logic, and AI. The coordinator guide contains the original questions, answers, and clues; the web app's current answer key is generated below.
 
 ## Scranton Edition web app
 
