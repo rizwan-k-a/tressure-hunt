@@ -88,6 +88,8 @@ Open `http://localhost:3000/admin`, sign in with `HUNT_ADMIN_PASSWORD`, then sta
 
 Next.js validates answers, sliding moves, circuit placements, and PINs server-side. The database commits state changes and their unique, timestamped journal entries in one transaction. Login uses server-configured event credentials and signed, HTTP-only cookies; it does not require provisioning Supabase Auth users. Standings and coordinator approvals use polling instead of a separate realtime service.
 
+**Before sharing the production URL:** Confirm the existing Vercel project is linked to this repository and its production branch is `main`. Deploy or redeploy after setting the production variables. Verify `/`, `/admin`, and `/leaderboard`, and check that `/api/game` returns `200` with the event standings. Use a separate rehearsal event for a full playthrough so practice submissions don't affect the live event. Never include a service role key or team passwords in a commit.
+
 ### Local-network contingency
 
 This is a LAN server, not browser-only offline play. Build beforehand, connect the coordinator’s computer and the teams to the same trusted Wi-Fi, disable wireless client isolation, and allow inbound TCP port 3000 on the host. A browser can use the local app without Internet once the build is ready.
