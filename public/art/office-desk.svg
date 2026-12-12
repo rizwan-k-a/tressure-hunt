@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" role="img" aria-labelledby="t">
+  <title id="t">A cluttered paper-company desk with a monitor, a mug, paper stacks and a stapler set in gelatin</title>
+  <rect width="480" height="320" fill="#e8e1cf"/>
+  <g fill="#d6cdb6"><rect x="0" y="0" width="480" height="18"/><rect x="40" y="0" width="6" height="200"/><rect x="434" y="0" width="6" height="200"/></g>
+  <rect x="60" y="34" width="140" height="92" rx="4" fill="#fffcf3" stroke="#192b3a" stroke-width="3"/>
+  <g stroke="#c9c4b5" stroke-width="3"><path d="M74 56h112M74 72h92M74 88h104M74 104h70"/></g>
+  <text x="130" y="122" font-family="monospace" font-size="9" fill="#52616a" text-anchor="middle">EMPLOYEE OF THE MONTH</text>
+  <rect x="300" y="40" width="110" height="80" rx="6" fill="#245a46"/>
+  <path d="M300 80h110M355 40v80" stroke="#1b4636" stroke-width="3"/>
+  <rect x="0" y="196" width="480" height="124" fill="#8a5a33"/>
+  <rect x="0" y="196" width="480" height="14" fill="#a06b3e"/>
+  <rect x="176" y="92" width="150" height="100" rx="8" fill="#192b3a"/>
+  <rect x="186" y="102" width="130" height="78" fill="#2f4d63"/>
+  <text x="251" y="138" font-family="monospace" font-size="12" fill="#f3c956" text-anchor="middle">SALES TARGET</text>
+  <text x="251" y="156" font-family="monospace" font-size="12" fill="#f3c956" text-anchor="middle">▲ 13 WORDS</text>
+  <rect x="238" y="192" width="26" height="12" fill="#192b3a"/>
+  <rect x="190" y="214" width="124" height="16" rx="3" fill="#d9d4c5" stroke="#192b3a" stroke-width="2"/>
+  <g fill="#fffcf3" stroke="#c9c4b5" stroke-width="2"><rect x="36" y="160" width="96" height="14"/><rect x="40" y="174" width="96" height="14"/><rect x="34" y="188" width="96" height="14"/><rect x="38" y="202" width="96" height="14"/></g>
+  <text x="85" y="156" font-family="monospace" font-size="10" fill="#192b3a" text-anchor="middle">20 LB BOND</text>
+  <path d="M350 160h50l-6 56h-38z" fill="#fffcf3" stroke="#192b3a" stroke-width="3"/>
+  <path d="M400 172c18 0 18 30 0 30" fill="none" stroke="#192b3a" stroke-width="5"/>
+  <text x="375" y="186" font-family="Georgia,serif" font-size="7" font-weight="700" fill="#192b3a" text-anchor="middle">WORLD'S</text>
+  <text x="375" y="196" font-family="Georgia,serif" font-size="7" font-weight="700" fill="#192b3a" text-anchor="middle">BEST TEAM</text>
+  <path d="M362 150c4-8-4-10 0-18M378 150c4-8-4-10 0-18" stroke="#52616a" stroke-width="2" fill="none"/>
+  <rect x="160" y="246" width="100" height="52" rx="10" fill="#f3c956" fill-opacity=".75" stroke="#b38831" stroke-width="3"/>
+  <rect x="178" y="262" width="64" height="18" rx="4" fill="#8b2e26"/>
+  <rect x="182" y="258" width="56" height="8" rx="3" fill="#a9433a"/>
+  <ellipse cx="190" cy="254" rx="12" ry="3" fill="#fff" fill-opacity=".55"/>
+  <rect x="300" y="250" width="120" height="40" rx="4" fill="#f3c956" stroke="#8e610d" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="360" y="275" font-family="monospace" font-size="12" font-weight="700" fill="#192b3a" text-anchor="middle">★ GOLDEN TICKET</text>
+  <circle cx="440" cy="236" r="14" fill="#245a46"/><path d="M432 236q8-22 16 0" fill="#3c7a5f"/>
+</svg>

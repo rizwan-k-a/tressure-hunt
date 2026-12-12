@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-labelledby="t">
+  <title id="t">An office breaker panel with logic gates and a lit bulb</title>
+  <rect x="14" y="20" width="132" height="124" rx="6" fill="#52616a" stroke="#192b3a" stroke-width="4"/>
+  <g fill="#e8e1cf" stroke="#192b3a" stroke-width="3"><path d="M30 44h16a14 14 0 0 1 0 28H30z"/><path d="M30 96h14a18 14 0 0 1 0 28H30q8-14 0-28z"/></g>
+  <g stroke="#f3c956" stroke-width="4" fill="none"><path d="M60 58h22v24h14M58 110h24V86h14"/></g>
+  <circle cx="110" cy="84" r="16" fill="#f3c956" stroke="#8e610d" stroke-width="3"/>
+  <path d="M104 98h12v10h-12z" fill="#c9c4b5" stroke="#192b3a" stroke-width="2"/>
+  <g stroke="#f3c956" stroke-width="3"><path d="M110 58v-8M128 66l6-6M92 66l-6-6"/></g>
+</svg>

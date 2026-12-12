@@ -9,6 +9,7 @@ const stages = ['Office Vault', 'Case File 02', 'Case File 03', 'Case File 04', 
 const num = n => String(n).padStart(2, '0');
 const time = ms => `${Math.floor(ms / 60000)}m ${Math.floor(ms / 1000) % 60}s`;
 const tag = (text, tone = '') => <span className={`tag ${tone}`}>{text}</span>;
+const art = stage => stage === 1 ? 'vault' : stage === 7 ? 'network' : stage === 13 ? 'circuit' : stage === 14 ? 'ticket' : 'case-file';
 
 function commandId() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -142,6 +143,8 @@ function Login({ mode, busy, send }) {
       <p className="lede">The office vault is locked. Follow the case files, recover the missing words, and be first to claim the golden ticket.</p>
       <div className="ticket"><span>★ &nbsp; GOLDEN TICKET</span><span>ADMIT ONE TEAM / 013</span></div>
       <div className="stats"><span><strong>13</strong> challenges</span><span><strong>2</strong> case tracks</span><span><strong>3</strong> hearts</span></div>
+      <img className="hero-art" src="/art/office-desk.svg" width="480" height="320"
+        alt="A cluttered paper-company desk with a monitor, a mug, paper stacks and a stapler set in gelatin" />
     </section>
     <section className="panel signin">
       <span className="eyebrow">{mode === 'admin' ? 'AUTHORIZED PERSONNEL' : 'TEAM ACCESS'}</span>
@@ -189,8 +192,11 @@ function Team({ data, now, busy, send }) {
       </li>)}</ol>
     <div className="game-grid">
       <section className="panel file">
-        <p className="eyebrow">{team.stage === 14 ? 'ENDGAME / GOLDEN TICKET' : `CASE ${num(team.stage)} / 13`}</p>
-        <h2>{title}</h2>
+        <div className="file-head">
+          <div><p className="eyebrow">{team.stage === 14 ? 'ENDGAME / GOLDEN TICKET' : `CASE ${num(team.stage)} / 13`}</p>
+            <h2>{title}</h2></div>
+          <img className="stage-art" src={`/art/${art(team.finishedAt ? 14 : team.stage)}.svg`} width="96" height="96" alt="" />
+        </div>
         {team.finishedAt ? <div className="finish"><strong>{data.winner === team.id ? 'Golden ticket won!' : 'Case closed!'}</strong>
           <p>Official elapsed time: {time(team.finishedAt - data.startedAt)}</p></div>
           : data.startedAt === null ? <p>The coordinator hasn’t opened the hunt. This page updates automatically.</p>

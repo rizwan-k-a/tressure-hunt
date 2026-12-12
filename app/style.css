@@ -47,6 +47,9 @@ nav a:hover, nav a[aria-current] { color: var(--gold); text-decoration: underlin
 .ticket { max-width: 31rem; margin: 1.8rem 0; padding: .95rem 1rem; border: 2px dashed var(--dark-gold); background: var(--gold); display: flex; flex-wrap: wrap; gap: .5rem; justify-content: space-between; box-shadow: .2rem .25rem 0 var(--ink); font: 800 .8rem var(--mono); }
 .stats { display: flex; gap: 1rem 2rem; flex-wrap: wrap; color: var(--muted); }
 .stats strong { color: var(--ink); margin-right: .25rem; }
+.hero-art { display: block; width: 100%; max-width: 31rem; height: auto; margin-top: 1.6rem; border: 2px solid var(--ink); box-shadow: .3rem .35rem 0 var(--gold); }
+.file-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.stage-art { flex: none; width: clamp(4rem, 12vw, 6rem); height: auto; }
 .panel { background: var(--white); border: 1px solid var(--line); padding: clamp(1rem, 2.7vw, 1.8rem); box-shadow: .16rem .22rem 0 #192b3a1c; min-width: 0; }
 .signin { border-top: 6px solid var(--gold); }
 .signin h2 { margin-top: .55rem; }
