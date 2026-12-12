@@ -56,4 +56,72 @@ Full coordinator guide (A4, 1 cm margins): [Word](Sentence_Hunt_Game_Plan.docx) 
 2. Tie: more unused hearts wins.
 3. Still tied: fewer wrong answers wins.
 
-Question Sets A and B (2 questions each of Technical, English office themed, Aptitude, Logical and AI ) with answers and clues are in the coordinator guide.
+Question Sets A and B each cover technical knowledge, office-themed English, aptitude, logic, and AI. The coordinator guide contains the original questions, answers, and clues; the web app's current answer key is generated below.
+
+## Scranton Edition web app
+
+The Sentence Hunt is a 13-challenge, laptop-based team race. Teams open the sliding vault, solve ten case files, clear a fictional network checkpoint, build a logic circuit, and use the recovered words to reconstruct the sentence. The first correct finish earns the Golden Ticket.
+
+| Route | Purpose |
+| --- | --- |
+| `/` | Team badge login, progress, challenges, word locker, and endgame |
+| `/admin` | Event start, midpoint approvals, final PINs, bottle-flip overrides, and team activity |
+| `/leaderboard` | Projector-friendly standings; refreshes every three seconds |
+
+### Run locally
+
+Use Node.js 22.13+ (prefer Node 24 LTS). Copy `.env.example` to `.env.local`, replace every placeholder, and set a unique password for each team. For the session secret, use at least 32 random characters (`openssl rand -hex 32`). Keep these variables server-only and distribute each badge and password privately. Team numbers, not badge suffixes, determine the odd/A and even/B assignment.
+
+```bash
+npm ci
+npm test
+npm run dev
+```
+
+Open `http://localhost:3000/admin`, sign in with `HUNT_ADMIN_PASSWORD`, then start the event. Without Supabase variables, the server persists progress in SQLite. Use a new `HUNT_EVENT` for each rehearsal or competition. Don’t edit a live roster in place: the database’s roster is captured on first load, and credentials come from the server configuration.
+
+### Deploy to Vercel
+
+1. Apply [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor.
+2. Import this repository into Vercel as a Next.js project with Node 24. Configure `HUNT_EVENT`, `HUNT_TEAMS`, `HUNT_ADMIN_PASSWORD`, `HUNT_SESSION_SECRET`, `SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY` for the deployment. Do not prefix any of these with `NEXT_PUBLIC_`. Use a separate event key for previews, and restrict preview access.
+3. Use your Vercel URL for the team portal and bookmark `/admin` and `/leaderboard`. Use the Vercel firewall to rate-limit game endpoints for Internet-facing events, allowing enough room for polling and team play on a shared venue IP. Keep the Supabase service role and source answer bank private. If configuring `HUNT_ORIGIN`, enter the exact URL origin, without a trailing slash.
+
+Next.js validates answers, sliding moves, circuit placements, and PINs server-side. The database commits state changes and their unique, timestamped journal entries in one transaction. Login uses server-configured event credentials and signed, HTTP-only cookies; it does not require provisioning Supabase Auth users. Standings and coordinator approvals use polling instead of a separate realtime service.
+
+**Before sharing the production URL:** Confirm the existing Vercel project is linked to this repository and its production branch is `main`. Deploy or redeploy after setting the production variables. Verify `/`, `/admin`, and `/leaderboard`, and check that `/api/game` returns `200` with the event standings. Use a separate rehearsal event for a full playthrough so practice submissions don't affect the live event. Never include a service role key or team passwords in a commit.
+
+### Local-network contingency
+
+This is a LAN server, not browser-only offline play. Build beforehand, connect the coordinator’s computer and the teams to the same trusted Wi-Fi, disable wireless client isolation, and allow inbound TCP port 3000 on the host. A browser can use the local app without Internet once the build is ready.
+
+1. Use the same `HUNT_EVENT`, team roster, credentials, and session secret in cloud and local configurations. Prepare a dedicated backup SQLite path. While online, load the event once in the cloud and refresh the local checkpoint from a shell with the Supabase variables:
+
+   ```bash
+   node --env-file=.env.recovery scripts/recovery.mjs checkpoint
+   ```
+
+   `.env.recovery` must include `HUNT_SQLITE_PATH`, `HUNT_EVENT`, and the two Supabase variables. Keep checkpoints and the SQLite files private: they contain event state and pending PINs.
+2. If the connection fails, stop cloud play, tell everyone the local server is authoritative, and switch everyone together. The local server opens the most recent checkpoint; work after that checkpoint may need to be replayed. Keep the coordinator’s clock synchronized and leave the cloud endpoint unused until reconciliation. Start the already-built app with the same SQLite path, **without** Supabase variables:
+
+   ```bash
+   npm run build
+   npm run start -- -H 0.0.0.0 -p 3000
+   ```
+
+   Tell teams to open `http://<coordinator-lan-ip>:3000` and sign in again. Run the build before the event; only the second command is needed to switch. Use HTTPS with a trusted certificate on an untrusted network.
+3. Stop LAN writes before returning to the cloud. Run `node --env-file=.env.recovery scripts/recovery.mjs restore`. The restore checks the original cloud version, imports the local journal and snapshot atomically, is safe to retry, and preserves the recorded finish timestamps. If the cloud has divergent writes, restore refuses to overwrite either copy. Keep the local event authoritative and review both histories before making any manual changes.
+
+### Coordinator validation
+
+Run `npm run answer-key` privately for the 20 scored questions, solution numbers, reduction sequences, both passage mappings, hints, and the final circuit solution. This is generated from the same server-side bank used in play. The latest correction brief takes precedence over earlier drafts: there is no scored warm-up; the two sets use the restored challenge slots; teams submit the positive number, and the server computes the digital root (1–9). The ten-token reference list is rearranged per case and set so an identical passage word and reward can sit at different numeric indices. The optional draft question bank is not used.
+
+The executable checks in `test/game.test.mjs` independently solve the four matching mysteries, verify the numerical answers and mappings for both sets, try every allowed circuit placement against the target, and simulate both teams through the finish. The office deductions are:
+
+| Case | Unique arrangement | How it follows |
+| --- | --- | --- |
+| A5 | Finance/Beta → Marketing/Alpha → IT/Delta → HR/Gamma | Place HR last; Finance must precede the Marketing–IT block. Beta and Alpha are used first, and Delta immediately precedes Gamma. |
+| A10 | Ren/Blue → Jules/Red → Lee/Silver → Mo/Green | Ren precedes the Jules–Lee block and Mo goes last. The Red–Silver block cannot be first (Blue would touch Silver) or last (Green follows Silver). |
+| B6 | Mugs/Ash → Paper/Birch → Toner/Elm → Badges/Cedar | Badges go last; mugs precede the paper–toner pair. Elm goes before Cedar in the two remaining slots. |
+| B8 | Research→Finance, Finance→Research, Marketing→Operations, Operations→Marketing | Marketing can only go into Operations. That rules out Operations as Research’s swap partner; Marketing is unavailable too. Finance must swap with Research. |
+
+Difficulty is balanced at the set level, not question by question: A pairs two multi-step rates questions with a two-neuron calculation; B pairs a two-draw mixture and profit/loss with classification and reward calculations. Each set has two matching/elimination stories, two base/unit conversions, and two language questions. This is an editorial comparison, not timed playtest data. The automated recovery test uses embedded PostgreSQL and SQLite to check checkpoint import, retry, and divergence handling; it does not replace a real venue drill. Before opening the event, rehearse both sets with separate teams, time the cases, verify the venue’s network and projector, and run a cloud-to-LAN drill against a rehearsal Supabase event. Browser visibility is advisory and does not automatically penalize teams; wrong final sentences require a coordinator-verified bottle flip or one heart, never a timer.
