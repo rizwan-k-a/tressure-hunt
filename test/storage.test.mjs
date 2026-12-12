@@ -1,7 +1,42 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { authenticate, commitGame, findEvent, loadGame, readSession, sessionFor } from '../lib/storage.mjs';
+import { authenticate, commitGame, findEvent, loadGame, readSession, rpc, sessionFor } from '../lib/storage.mjs';
+
+test('cloud storage prefers the integration key and preserves legacy JWT authorization', async t => {
+  const originalEnv = process.env;
+  t.after(() => { process.env = originalEnv; });
+  process.env = {
+    SUPABASE_URL: 'https://test.invalid',
+    SUPABASE_SECRET_KEY: 'sb_secret_test-only',
+    SUPABASE_SERVICE_ROLE_KEY: 'legacy-test-key'
+  };
+  const snapshot = { version: 1, state: {} };
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(snapshot));
+
+  assert.deepEqual(await loadGame(), snapshot);
+  const [url, options] = fetch.mock.calls[0].arguments;
+  assert.equal(url.href, 'https://test.invalid/rest/v1/rpc/hunt_load');
+  assert.equal(options.headers.apikey, 'sb_secret_test-only');
+  assert.equal(options.headers.Authorization, undefined);
+
+  delete process.env.SUPABASE_SECRET_KEY;
+  assert.deepEqual(await loadGame(), snapshot);
+  const legacyHeaders = fetch.mock.calls[1].arguments[1].headers;
+  assert.equal(legacyHeaders.apikey, 'legacy-test-key');
+  assert.equal(legacyHeaders.Authorization, 'Bearer legacy-test-key');
+});
+
+test('a missing cloud schema is reported without logging the upstream response', async t => {
+  const originalEnv = process.env;
+  t.after(() => { process.env = originalEnv; });
+  process.env = { SUPABASE_URL: 'https://test.invalid', SUPABASE_SECRET_KEY: 'sb_secret_test-only' };
+  t.mock.method(globalThis, 'fetch', async () => new Response('upstream details', { status: 404 }));
+
+  await assert.rejects(rpc('hunt_load', { p_event: 'test', p_initial: null }), {
+    message: 'Storage request hunt_load failed (404). Check SUPABASE_URL and apply supabase/schema.sql in that project.'
+  });
+});
 
 test('SQLite commits state and journal together and rejects duplicate or stale writes', async () => {
   process.env.HUNT_EVENT = 'test-local';

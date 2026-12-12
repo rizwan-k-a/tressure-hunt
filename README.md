@@ -82,15 +82,28 @@ Open `http://localhost:3000/admin`, sign in with `HUNT_ADMIN_PASSWORD`, then sta
 
 ### Deploy to Vercel
 
-1. Apply [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor.
-2. Import this repository into Vercel as a Next.js project with Node 24. Configure `HUNT_EVENT`, `HUNT_TEAMS`, `HUNT_ADMIN_PASSWORD`, `HUNT_SESSION_SECRET`, `SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY` for the deployment. Do not prefix any of these with `NEXT_PUBLIC_`. Use a separate event key for previews, and restrict preview access.
-3. Use your Vercel URL for the team portal and bookmark `/admin` and `/leaderboard`. Use the Vercel firewall to rate-limit game endpoints for Internet-facing events, allowing enough room for polling and team play on a shared venue IP. Keep the Supabase service role and source answer bank private. If configuring `HUNT_ORIGIN`, enter the exact URL origin, without a trailing slash.
+1. In your Supabase project, open **SQL Editor → New query**, paste all of [`supabase/schema.sql`](supabase/schema.sql), and run it. The game uses the Supabase Data API, so keep it enabled with the `public` schema exposed.
+2. In Vercel, use the `the-golden-ticket` project with the Next.js preset and Node 24. Under **Settings → Environment Variables**, set the variables below for **Production**, then redeploy `main`. For previews, use separate credentials and an event key, and restrict access.
+3. Use the project's assigned production domain (not a deployment-specific preview URL) for the team portal and bookmark `/admin` and `/leaderboard`. Use the Vercel firewall to rate-limit game endpoints for Internet-facing events, allowing enough room for polling and team play on a shared venue IP. If configuring `HUNT_ORIGIN`, enter the exact URL origin, without a trailing slash.
+
+| Variable | Production value |
+| --- | --- |
+| `SUPABASE_URL` | Supabase Project URL (`https://<project-ref>.supabase.co`), not a Postgres connection string. |
+| `SUPABASE_SECRET_KEY` | Server-only `sb_secret_...` key from Supabase **Project Settings → API Keys**. A legacy `SUPABASE_SERVICE_ROLE_KEY` also works if `SUPABASE_SECRET_KEY` is unset. Do not use the publishable key, anon key, or database password. |
+| `HUNT_EVENT` | A new event name, such as `scranton-2026`. |
+| `HUNT_TEAMS` | The JSON roster shown in [`.env.example`](.env.example), with unique team passwords. Paste the array without the outer shell quotes. |
+| `HUNT_ADMIN_PASSWORD` | A unique password of at least 12 characters. |
+| `HUNT_SESSION_SECRET` | At least 32 random characters, for example from `openssl rand -hex 32`. |
+
+If the Supabase integration already synced the URL and secret key to Vercel, leave them in place and set the `HUNT_*` variables. Keep credentials server-only: never add a `NEXT_PUBLIC_` prefix to a secret or commit its value.
 
 **Fix `STATIC_BUILD_NO_OUT_DIR`:** In the `the-golden-ticket` project's **Settings → Build and Deployment**, set **Framework Preset** to **Next.js**, not **Other**. Disable the **Build Command**, **Output Directory**, and **Install Command** overrides, then save and redeploy. Leave Output Directory at its default; do not enter `public` or `.next`. The root [`vercel.json`](vercel.json) explicitly selects `nextjs` without overriding the output directory. There is no custom `next.config.*`; retain the default Next.js output and do not add `output: 'export'`, because `/api/game` requires a server runtime.
 
 Next.js validates answers, sliding moves, circuit placements, and PINs server-side. The database commits state changes and their unique, timestamped journal entries in one transaction. Login uses server-configured event credentials and signed, HTTP-only cookies; it does not require provisioning Supabase Auth users. Standings and coordinator approvals use polling instead of a separate realtime service.
 
 **Before sharing the production URL:** Confirm the existing Vercel project is linked to this repository and its production branch is `main`. Deploy or redeploy after setting the production variables. Verify `/`, `/admin`, and `/leaderboard`, and check that `/api/game` returns `200` with the event standings. Use a separate rehearsal event for a full playthrough so practice submissions don't affect the live event. Never include a service role key or team passwords in a commit.
+
+**If the site says “Game storage is unavailable”:** A successful build does not verify the database. Open `/api/game` on the production domain, then inspect the request in Vercel's **Runtime Logs**. A configuration error points to missing or invalid variables; a Supabase `401` or `403` points to the key or its privileges; a `404` from `hunt_load` usually means the schema was not applied in the project used by `SUPABASE_URL`.
 
 ### Local-network contingency
 
