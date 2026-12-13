@@ -1,0 +1,34 @@
+body { font-family: var(--sans); }
+h1, h2 { font-family: var(--sans); font-weight: 800; }
+.hero em { color: var(--navy); font-style: normal; }
+
+.color-bar { display: flex; width: fit-content; margin-bottom: .85rem; }
+.color-bar i { width: 2.2rem; height: .375rem; }
+.scene { display: block; width: 100%; }
+.poster {
+  max-width: 31rem;
+  margin: 1.6rem 0 0;
+  padding: .8rem;
+  border: 2px solid var(--ink);
+  background: var(--white);
+}
+.poster .scene, .stage-scene { aspect-ratio: 5 / 3; }
+.poster figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-top: .6rem;
+  color: var(--muted);
+  font-size: .82rem;
+}
+.poster strong { color: var(--ink); font-size: 1.55rem; }
+.banner { height: clamp(5rem, 14vw, 9rem); border: 2px solid var(--ink); }
+.stage-scene { flex: none; width: clamp(4rem, 15vw, 9rem); border: 1px solid var(--ink); }
+
+.gold, .word, .finish { background: var(--mustard-soft); border-color: var(--dark-gold); }
+.stage-map .done, .match, .notice { background: var(--success-soft); color: var(--success); }
+.miss, .notice.error { background: var(--danger-soft); color: var(--danger); }
+.vault { background: var(--teal); }
+.tile.blank { background: var(--concrete); }
+thead th { background: var(--panel); }

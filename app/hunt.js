@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { circuitInputs, evaluateCircuit, gateOptions, networkNodes, slide, wiring } from '../lib/puzzles.mjs';
+import { ColorBar, Poster, Scene, sceneFor } from './design/geometry';
 
 const stages = ['Office Vault', 'Case File 02', 'Case File 03', 'Case File 04', 'Case File 05', 'Case File 06',
   'Network Checkpoint', 'Case File 08', 'Case File 09', 'Case File 10', 'Case File 11',
@@ -9,7 +10,6 @@ const stages = ['Office Vault', 'Case File 02', 'Case File 03', 'Case File 04', 
 const num = n => String(n).padStart(2, '0');
 const time = ms => `${Math.floor(ms / 60000)}m ${Math.floor(ms / 1000) % 60}s`;
 const tag = (text, tone = '') => <span className={`tag ${tone}`}>{text}</span>;
-const art = stage => stage === 1 ? 'vault' : stage === 7 ? 'network' : stage === 13 ? 'circuit' : stage === 14 ? 'ticket' : 'case-file';
 
 function commandId() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -124,7 +124,8 @@ export default function Hunt({ mode }) {
       {message && <p className={`notice ${message.error ? 'error' : ''}`} role="status">{message.text}</p>}
       {!data && !networkError && <p className="notice" role="status">Connecting to the office intranet…</p>}
       {data && (mode === 'leaderboard' ? <>
-        <div className="section-title"><p className="eyebrow">EVENT OPERATIONS / LIVE FEED</p><h1>Hunt standings</h1></div>
+        <div className="section-title"><ColorBar /><p className="eyebrow">EVENT OPERATIONS / LIVE FEED</p><h1>Hunt standings</h1>
+          <Scene variant="boardroom" className="banner" /></div>
         <Standings data={data} expanded />
       </> : mode === 'admin' && data.teams ? <Admin data={data} now={now} busy={busy} send={send} />
         : mode === 'team' && team ? <Team data={data} now={now} busy={busy} send={send} />
@@ -138,13 +139,12 @@ export default function Hunt({ mode }) {
 
 function Login({ mode, busy, send }) {
   return <div className="entry">
-    <section className="hero"><p className="eyebrow">CONFIDENTIAL / SCRANTON EDITION</p>
+    <section className="hero"><ColorBar /><p className="eyebrow">CONFIDENTIAL / SCRANTON EDITION</p>
       <h1>The Sentence<br /><em>Hunt.</em></h1>
       <p className="lede">The office vault is locked. Follow the case files, recover the missing words, and be first to claim the golden ticket.</p>
       <div className="ticket"><span>★ &nbsp; GOLDEN TICKET</span><span>ADMIT ONE TEAM / 013</span></div>
       <div className="stats"><span><strong>13</strong> challenges</span><span><strong>2</strong> case tracks</span><span><strong>3</strong> hearts</span></div>
-      <img className="hero-art" src="/art/office-desk.svg" width="480" height="320"
-        alt="A cluttered paper-company desk with a monitor, a mug, paper stacks and a stapler set in gelatin" />
+      <Poster variant="rooftop" number="13" caption="Thirteen case files. Three hearts. One golden ticket." />
     </section>
     <section className="panel signin">
       <span className="eyebrow">{mode === 'admin' ? 'AUTHORIZED PERSONNEL' : 'TEAM ACCESS'}</span>
@@ -195,7 +195,7 @@ function Team({ data, now, busy, send }) {
         <div className="file-head">
           <div><p className="eyebrow">{team.stage === 14 ? 'ENDGAME / GOLDEN TICKET' : `CASE ${num(team.stage)} / 13`}</p>
             <h2>{title}</h2></div>
-          <img className="stage-art" src={`/art/${art(team.finishedAt ? 14 : team.stage)}.svg`} width="96" height="96" alt="" />
+          <Scene variant={sceneFor(team.finishedAt ? 14 : team.stage)} className="stage-scene" />
         </div>
         {team.finishedAt ? <div className="finish"><strong>{data.winner === team.id ? 'Golden ticket won!' : 'Case closed!'}</strong>
           <p>Official elapsed time: {time(team.finishedAt - data.startedAt)}</p></div>
@@ -338,7 +338,7 @@ function Sentence({ team, anchorSlots, busy, send }) {
 
 function Admin({ data, now, busy, send }) {
   return <>
-    <div className="section-title"><p className="eyebrow">EVENT OPERATIONS / RESTRICTED</p><h1>Coordinator console</h1>
+    <div className="section-title"><ColorBar /><p className="eyebrow">EVENT OPERATIONS / RESTRICTED</p><h1>Coordinator console</h1>
       {data.startedAt === null ? <button className="primary" disabled={busy} onClick={() => send('start')}>Start the hunt</button> : tag('Event live', 'gold')}
     </div>
     <section className="panel"><h2>Team monitor</h2><div className="scroll">

@@ -15,6 +15,10 @@ Full coordinator guide (A4, 1 cm margins): [Word](Sentence_Hunt_Game_Plan.docx) 
 - **Wrong answer?** Wait 30 seconds and try again. No skipping.
 - **How do we win?** Arrange all 13 words and submit the sentence. First correct team wins. A wrong sentence means a bottle flip before resubmitting, unless you spend a leftover heart to skip it.
 
+## Design kit
+
+Reuse `app/design/palette.css` for the shared colours and Helvetica-style type, and `app/design/geometry.js` and `geometry.css` for the original geometric scenes, colour bars and poster frames. The earlier SVG illustrations remain in `public/art/`.
+
 ## Challenge map
 
 | Challenge | Type | Word | Heart checkpoint |

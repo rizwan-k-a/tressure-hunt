@@ -1,4 +1,6 @@
 import './style.css';
+import './design/palette.css';
+import './design/geometry.css';
 
 export const metadata = {
   title: 'The Sentence Hunt | Scranton Edition',

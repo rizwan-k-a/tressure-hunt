@@ -1,0 +1,29 @@
+/* Shared design tokens: mid-century Swiss poster palette and type. Reuse these everywhere. */
+:root {
+  color-scheme: light;
+  --paper: #ece7da;
+  --white: #f7f4ec;
+  --panel: #dcd7cb;
+  --ink: #161616;
+  --muted: #5a5852;
+  --line: #cfc9bb;
+  --teal: #4f8b9b;
+  --navy: #1f4b8e;
+  --blue: #3a83c9;
+  --mustard: #b98a2e;
+  --mustard-soft: #ead7a8;
+  --aqua: #5bbcb4;
+  --coral: #e08a6c;
+  --concrete: #c9c4bb;
+  --ledge: #e9e5dc;
+  --success: #2f6b78;
+  --success-soft: #dcebee;
+  --danger: #a8402a;
+  --danger-soft: #f6e0d8;
+  --gold: var(--mustard);
+  --dark-gold: var(--navy);
+  --green: var(--success);
+  --red: var(--danger);
+  --sans: "Helvetica Neue", Helvetica, Arial, "Nimbus Sans", "Liberation Sans", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
