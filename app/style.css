@@ -248,3 +248,6 @@ legend { font: 800 .95rem var(--display); padding-inline: .3rem; }
 .puzzle__target img, .finish__cast { display: block; width: 100%; height: auto; }
 .puzzle__target figcaption { padding: .3rem .4rem; font-size: .8rem; background: var(--paper); border-top: var(--hairline); }
 .finish__cast { max-width: 18rem; margin: 1rem 0; border: var(--rule); box-shadow: 6px 6px 0 var(--ochre); }
+
+/* English passage questions */
+.passage { margin: 1rem 0; padding: .9rem 1.1rem; border-left: 6px solid var(--cobalt); background: var(--paper); font-size: 1.1rem; line-height: 1.6; }
