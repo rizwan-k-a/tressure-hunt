@@ -137,14 +137,14 @@ export default function Hunt({ mode }) {
     </div></header>
     <main className="wrap">
       {networkError && <p className="notice error" role="alert">{networkError}</p>}
-      {message && <p className={`notice ${message.error ? 'error' : ''}`} role="status">{message.text}</p>}
+      {message && !(mode === 'team' && team) && <p className={`notice ${message.error ? 'error' : ''}`} role="status">{message.text}</p>}
       {!data && !networkError && <p className="notice" role="status">Connecting to the office intranet…</p>}
       {data && (admin && mode === 'leaderboard' ? <>
         <div className="section-title"><ColorBar /><p className="eyebrow">Coordinator only. Refreshes every 3 seconds.</p><h1>Round {data.round} leaderboard</h1>
           <Scene variant="boardroom" className="banner" /></div>
         <Standings data={data} now={now} expanded />
       </> : admin && mode === 'admin' ? <Admin data={data} now={now} busy={busy} send={send} />
-        : mode === 'team' && team ? <Team data={data} now={now} busy={busy} send={send} />
+        : mode === 'team' && team ? <Team data={data} now={now} busy={busy} send={send} message={message} />
         : mode === 'team' && admin ? <p className="notice">You’re signed in as the coordinator. Open the <a href="/admin">console</a> or the <a href="/leaderboard">leaderboard</a>, or sign out to clock in at a desk.</p>
         : mode !== 'team' && team ? <p className="notice">The leaderboard and console are for the coordinator. Sign out of your desk first.</p>
         : <Login mode={mode} desks={data.desks} round={data.round} busy={busy} send={send} />)}
@@ -220,7 +220,9 @@ function Standings({ data, now, expanded = false }) {
     <p className="eyebrow"><span className="live" /> Live, coordinator only</p>
     <h2>{expanded ? 'Every desk, ranked' : 'Standings'}</h2>
     {winner && <p className="notice"><strong>Fastest solved sentence so far:</strong> {winner.name}</p>}
-    {!data.leaderboard.length && <p className="muted">No desks have clocked in yet.</p>}
+    {!data.leaderboard.length && <div className="empty">
+      <p><strong>No teams on the board yet.</strong> Teams appear here as soon as they clock in at a desk on the team portal, and the ranking updates every few seconds.</p>
+      <a className="button-link" href="/">Open the team portal</a></div>}
     {!!data.leaderboard.length && <div className="scroll"><table><thead><tr><th>#</th><th>Team</th><th>Files</th><th>Clock</th><th>Hearts</th><th>Wrong</th>{expanded && <th>Status</th>}</tr></thead>
       <tbody>{data.leaderboard.map((row, i) => <tr key={row.id}><td className="clock">{num(i + 1)}</td><td><strong>{row.teamName}</strong><br /><small>{row.name}</small></td><td>{row.completed}/13</td>
         <td className="clock">{clock(row)}</td><td>{row.hearts}</td><td>{row.totalWrong}</td>
@@ -239,7 +241,7 @@ function Rules({ stage }) {
   </aside>;
 }
 
-function Team({ data, now, busy, send }) {
+function Team({ data, now, busy, send, message }) {
   const { team } = data;
   const completed = team.done.length;
   const title = team.stage === 14 ? 'Put the sentence in order' : stages[team.stage - 1];
@@ -260,9 +262,17 @@ function Team({ data, now, busy, send }) {
       return <li key={label} title={label} className={state}>
         {playable ? <button type="button" disabled={busy} onClick={() => send('open', n)}>
           <span className="sr-only">Open {label}</span>{num(n)}</button>
-          : <><span className="sr-only">{label}: {state === 'done' ? 'completed' : state === 'current' ? 'current' : 'locked'}</span>{num(n)}</>}
+          : <><span className="sr-only">{label}: {state === 'done' ? 'completed' : state === 'current' ? 'current' : 'locked'}</span>
+            {state === 'done' && <span aria-hidden="true">✓ </span>}{num(n)}</>}
       </li>;
     })}</ol>
+    <div className="progress">
+      <div className="progress__bar" role="progressbar" aria-label="Challenges done" aria-valuemin={0} aria-valuemax={13} aria-valuenow={completed}>
+        <i style={{ width: `${(completed / 13) * 100}%` }} /></div>
+      <p><strong>{completed} of 13 done.</strong> {team.finishedAt || ended ? '' : completed >= 12 && !team.done.includes(13) ? 'One to go: the final circuit.'
+        : team.cluesDoneAt ? 'Last step: put the sentence in order.'
+        : `Tap an underlined number to switch challenge.${team.done.includes(7) ? '' : ' Challenge 07 opens 08 to 12.'}`}</p>
+    </div>
     <div className="game-grid">
       <section className="panel file">
         <div className="file-head">
@@ -281,6 +291,7 @@ function Team({ data, now, busy, send }) {
           : <>
             {team.cluesDoneAt && <p className="notice"><strong>Clock stopped at {clockTime}.</strong> All 13 words collected. Put the sentence in order to finish the round.</p>}
             <Challenge key={team.stage} data={data} now={now} busy={busy} send={send} />
+            {message && <p className={`feedback ${message.error ? 'error' : 'ok'}`} role="status">{message.text}</p>}
           </>}
       </section>
       <aside className="rail">
@@ -327,7 +338,7 @@ function HeartClues({ clues, team, now, busy, send, total = 2 }) {
   return <>
     {clues.map((clue, i) => <p className="notice" key={clue}><strong>Clue {i + 1}:</strong> {clue}</p>)}
     {team.clueAt > 0 && <p className="notice" role="status">Your next clue opens in {waiting} s.</p>}
-    {clues.length < total && !team.clueAt && <button disabled={busy} onClick={() => send('heart')}>{label}</button>}
+    {clues.length < total && !team.clueAt && <button className="ghost" disabled={busy} onClick={() => send('heart')}>{label}</button>}
   </>;
 }
 
@@ -406,7 +417,13 @@ function Challenge({ data, now, busy, send }) {
       <Entry label="The key" disabled={busy || seconds > 0} submit={value => send('wifi', value)}>Unlock case files 08 to 12</Entry>
     </>;
   }
-  if (!question && team.stage >= 2 && team.stage <= 12) return <p className="notice">Waiting for the coordinator to choose your question set. Meanwhile, pick another open challenge above.</p>;
+  if (!question && team.stage >= 2 && team.stage <= 12) {
+    const other = [1, 7].find(n => team.unlocked.includes(n));
+    return <div className="empty">
+      <p><strong>Your question set isn’t chosen yet.</strong> The coordinator picks Set 1 or Set 2 for your team. This case file opens as soon as they do.</p>
+      {other && <button className="primary" disabled={busy} onClick={() => send('open', other)}>Play challenge {num(other)} while you wait</button>}
+    </div>;
+  }
   if (team.stage === 13) return <>
     {heartClues}
     <Circuit rows={data.circuit} busy={busy} send={send} />

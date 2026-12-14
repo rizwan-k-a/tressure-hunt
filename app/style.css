@@ -111,7 +111,8 @@ nav a:hover, nav a[aria-current] { text-decoration: underline; text-decoration-t
 .hearts { color: var(--coral); letter-spacing: .1em; font-size: 1.25rem; }
 
 /* Progress map */
-.stage-map { display: grid; grid-template-columns: repeat(auto-fit, minmax(2.6rem, 1fr)); gap: 0; padding: 0; list-style: none; margin-block: 0 1.6rem; border: var(--rule); }
+.stage-map { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(2.9rem, 1fr); gap: 0; padding: 0; list-style: none; margin-block: 0 .8rem; border: var(--rule); overflow-x: auto; scroll-snap-type: x proximity; }
+.stage-map li { scroll-snap-align: start; white-space: nowrap; }
 .stage-map li { text-align: center; padding: .55rem .25rem; background: var(--paper); border-right: var(--hairline); color: var(--slate); font: 600 .8rem var(--mono); }
 .stage-map li:last-child { border-right: 0; }
 .stage-map .done { background: var(--ink); color: var(--paper); }
@@ -251,3 +252,29 @@ legend { font: 800 .95rem var(--display); padding-inline: .3rem; }
 
 /* English passage questions */
 .passage { margin: 1rem 0; padding: .9rem 1.1rem; border-left: 6px solid var(--cobalt); background: var(--paper); font-size: 1.1rem; line-height: 1.6; }
+
+/* Progress under the challenge strip */
+.progress { display: grid; gap: .45rem; margin-block: 0 1.6rem; }
+.progress__bar { height: .5rem; background: var(--newsprint); border: var(--hairline); }
+.progress__bar i { display: block; height: 100%; background: var(--cobalt); transition: width .4s ease; }
+.progress p { margin: 0; font-size: .9rem; color: var(--slate); }
+.progress strong { color: var(--ink); }
+
+/* Feedback sits under the answer it is about, in the flow of the case file */
+.feedback { margin: .9rem 0 0; font-weight: 600; }
+.feedback.ok { color: var(--ink); }
+.feedback.ok::before { content: '✓ '; color: var(--cobalt); }
+.feedback.error { color: var(--ink); border: 0; }
+.feedback.error::before { content: '✕ '; color: var(--coral); }
+
+/* Empty states: what goes here, why it is empty, one way forward */
+.empty { display: grid; gap: .8rem; justify-items: start; padding: 1.2rem 0 .4rem; }
+.empty p { margin: 0; max-width: 46ch; }
+.button-link { display: inline-block; padding: .6rem .9rem; border: var(--rule); background: var(--paper); color: var(--ink); font-weight: 700; text-decoration: none; }
+.button-link:hover { background: var(--newsprint); }
+
+/* Secondary action: outlined, no hard shadow */
+.ghost { background: transparent; box-shadow: none; border-width: 1px; }
+.ghost:hover:enabled { box-shadow: none; transform: none; background: var(--newsprint); }
+
+@media (prefers-reduced-motion: reduce) { .progress__bar i { transition: none; } }
