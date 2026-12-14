@@ -43,16 +43,17 @@ test('SQLite commits state and journal together and rejects duplicate or stale w
   process.env.HUNT_SQLITE_PATH = ':memory:';
   process.env.HUNT_ADMIN_PASSWORD = 'test-coordinator-password';
   process.env.HUNT_SESSION_SECRET = 'test-session-signing-key-not-for-production';
-  process.env.HUNT_TEAMS = JSON.stringify([{ id: 'TEAM01', number: 1, name: 'Test', password: 'test-team-password' }]);
-  assert.equal(authenticate('TEAM01', 'test-team-password'), 'TEAM01');
-  assert.equal(authenticate('admin', 'test-team-password'), null);
-  const signed = sessionFor('TEAM01');
-  assert.equal(readSession(signed), 'TEAM01');
-  assert.equal(readSession(signed.replace('TEAM01', 'admin')), null);
+  assert.equal(authenticate('MICHAEL'), 'MICHAEL', 'desks need no password');
+  assert.equal(authenticate('TEAM01'), null, 'only roster desks exist');
+  assert.equal(authenticate('admin', 'wrong-password'), null);
+  assert.equal(authenticate('admin', 'test-coordinator-password'), 'admin');
+  const signed = sessionFor('MICHAEL', 'claim-123');
+  assert.deepEqual(readSession(signed), { actor: 'MICHAEL', claim: 'claim-123' });
+  assert.equal(readSession(signed.replace('MICHAEL', 'admin')), null);
 
   const initial = await loadGame();
   const next = structuredClone(initial.state);
-  next.startedAt = 123;
+  next.teams.MICHAEL.startedAt = 123;
   const entry = { id: randomUUID(), at: 123, actor: 'admin', action: 'start' };
   assert.equal(await commitGame(initial.version, next, entry), 'saved');
   const staleEntry = { ...entry, id: randomUUID() };

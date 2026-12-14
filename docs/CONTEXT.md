@@ -1,6 +1,6 @@
 # The Sentence Hunt: full project context
 
-Read this before changing anything. It is the single brief for a person or an agent picking up the project. Last checked: 14 December 2026.
+Read this before changing anything. It is the single brief for a person or an agent picking up the project. Last checked: 14 December 2026. Merges Claude's own checks with GitHub Copilot's handover.
 
 ## 1. What the app is
 
@@ -33,7 +33,18 @@ The Sentence Hunt (Scranton Edition) is a laptop-based team race for a live offi
 | 12 Dec | Storage accepts `SUPABASE_SECRET_KEY` as well as the legacy service-role key |
 | 13 Dec | Original office SVG art (`public/art/`), then the first geometric poster kit (`app/design/`) |
 | 14 Dec 05:14 | PR #2: heart clues in every challenge, README spoilers hidden. Current production |
-| 14 Dec | A Copilot session tried to write `DESIGN.md`, the stylesheets and `layout` for the Swiss-80s redesign; the writes and a webfont install were denied, so nothing landed |
+| 14 Dec | A Copilot session drafted the Swiss-80s redesign locally (`DESIGN.md`, `public/posters/`, `public/art/paper-grain.svg`, `<link>` Google Fonts in `layout.js`). It was never committed or built, and several writes were blocked. **PR #3 supersedes it: discard that local draft.** The same worktree has a stray uncommitted `randomBytes` import in `lib/storage.mjs`; revert it, don't commit it. |
+| 14 Dec | PR #3 (Claude): Swiss-80s design system, this brief, then the Round 1 rules (section 7) |
+
+## 3a. Game rules as built before Round 1 (from Copilot's handover, checked against `lib/game.mjs`)
+
+- **Final sentence** (hard-coded in `lib/game.mjs`): 13 words. Three are fixed anchors: position 0 (earned at challenge 1), 6 (challenge 7), 12 (challenge 13).
+- **Stages:** 1 sliding vault (3×3, unique shuffle per team, reset to that shuffle) · 2–6 quiz RQ1–RQ5 · 7 network puzzle (three terminal codes in order, then the combined key) · 8–12 quiz RQ6–RQ10 · 13 logic circuit (8 gates, exactly one valid placement of 2,916, 5 diagnostic rows) · 14 sentence reconstruction.
+- **Quiz:** sets A (odd team numbers) and B (even) in `lib/questions.mjs`. Teams submit a number; the server takes its digital root (1–9) to pick a word from a 10-word passage. Wrong answers lock out for `min(wrong, 4) × 30` s.
+- **Hearts:** 3 per team, never recovered. A heart buys the next clue on any challenge 1–13 (max 2 each), or skips the bottle flip after a wrong sentence. Quizzes give free clues from the 3rd wrong answer; with 0 hearts every miss unlocks the next clue.
+- **Wrong sentence:** sets `flip`; the team spends a heart or does a bottle flip that the coordinator clears.
+- **Physical games from the Word/PDF plan** (cup pyramid, silent line-up, paper ball toss) became the vault, network and circuit, because the brief asked for laptop-only play.
+- **Before Round 1:** team badge + password from `HUNT_TEAMS`; coordinator "Start the hunt" set one global clock; challenge 7 needed coordinator approval; challenge 12 needed a coordinator-generated 6-digit PIN; ranking was earliest `finishedAt`, then progress, hearts, wrong answers, team id. Section 7 replaces these.
 
 ## 4. Problems found
 
@@ -43,7 +54,7 @@ The Sentence Hunt (Scranton Edition) is a laptop-based team race for a live offi
 - **`HUNT_TEAMS`, `HUNT_ADMIN_PASSWORD`, `HUNT_SESSION_SECRET` and `HUNT_EVENT` are not set in Vercel at all.** After the redeploy, the error will change to "Configure HUNT_TEAMS and HUNT_ADMIN_PASSWORD…". Set them in Vercel → Settings → Environment Variables (Production) before redeploying. See README "Deploy to Vercel".
 - The integration also created `NEXT_PUBLIC_SUPABASE_*` variables. The app doesn't use them, and they hold only publishable keys, so they are harmless. Never give a secret key a `NEXT_PUBLIC_` prefix.
 
-### 4.2 Supabase schema not verifiable yet
+### 4.2 Supabase schema is missing
 - The Supabase connector sees the organization "The tressure hunt" but lists **no projects** in it. The database was created through the Vercel Marketplace integration, which lives in a Vercel-managed organization that this connector can't open. So tables, advisors and logs could not be checked.
 - **Confirmed: the schema is not applied.** The PR #3 preview (built after the variables were added) reaches Supabase and gets `Storage request hunt_load failed (404)`. So the credentials work; the tables and functions are missing. Fix: open the database from Vercel → Storage → the Supabase store → "Open in Supabase", then SQL Editor → paste `supabase/schema.sql` → Run.
 
@@ -54,8 +65,17 @@ The Sentence Hunt (Scranton Edition) is a laptop-based team race for a live offi
 - The Vercel project's own Framework Preset still says none ("Other"); `vercel.json` overrides it. Setting the preset to Next.js in the dashboard removes the dependency on that file.
 - Node in Vercel is 26.x; `package.json` asks for `>=22.13.0`. Fine, but rehearse on the same major you'll use for the LAN fallback.
 
+### 4.4b Security and secrets
+- **The repo is public and contains every answer**: the sentence, quiz numbers, network codes and circuit solution are in `lib/*.mjs` and the tests. Make the repo private before the event (Rizu plans to).
+- Copilot reports a Supabase dashboard password was pasted into its chat. **Change that password.**
+- With Round 1's no-password logins, the desk claim (section 7) is the only thing stopping one team from signing in as another.
+
+### 4.4c Connectors
+- Vercel connector works here (team `rizwan-k-a's projects`). It shows only one project linked to this repo, `the-golden-ticket`. Copilot mentioned a second project named `tressure-hunt`; it doesn't appear in this team.
+- Supabase connector: still sees the organization "The tressure hunt" but **no projects** (rechecked 07:15 UTC). The database lives in the Vercel Marketplace integration's own organization. To let Claude apply the schema, connect the Supabase account that owns that project, or run `supabase/schema.sql` yourself (section 4.2).
+
 ### 4.5 Earlier redesign attempt
-- The Swiss-80s redesign never landed (see History). `DESIGN.md` did not exist. The pasted brief was cut off after the paper and ink colours; the full palette is now in section 5 and in `DESIGN.md`.
+- Copilot's Swiss-80s draft never landed (see History). PR #3 implements the full spec instead. Leftovers that are now out of date: `public/art/*.svg` (no longer used by the UI; safe to delete when Rizu agrees) and `Sentence_Hunt_Game_Plan.docx/.pdf`, which still describe physical mini-games, hearts only at challenges 3/6/9/12, and print the full sentence.
 
 ### 4.6 Reference images
 - The 8 reference images (5 fan posters, 3 show stills) are copyrighted works by others. At Rizu's request they are in git under `docs/design-reference/` (outside `public/`, so the site never serves them). The repo is still **public**; Rizu plans to make it private. The game itself uses only original CSS geometry plus cutouts Rizu supplies under `public/posters/`.
@@ -81,7 +101,7 @@ Type: **Archivo** 700/800/900 (headlines, `-0.03em`, line-height `0.95`), **DM S
 
 Geometry: 2px ink grid dividers, colour-swatch bar top-left, CSS-only stages A (conference), B (watercooler), C (rooftop), D (blinds), paper grain at `0.04`, hard `4px 4px 0 #1C1D1B` shadows, radius `0`–`2px`, no blurred shadows, no gradients, no pills.
 
-## 6. Reference images (private)
+## 6. Reference images
 
 Stored in `docs/design-reference/` (and a copy in the project's private files):
 
@@ -96,17 +116,25 @@ Stored in `docs/design-reference/` (and a copy in the project's private files):
 | `photo-02-rooftop.jpg` | Source still for ref-04/05 | Cutout source |
 | `photo-03-megaphone.jpg` | Source still for the megaphone figure | Cutout source |
 
-## 7. Round 1 requirements (from Rizu, 14 Dec)
+## 7. Round 1 rules (from Rizu, 14 Dec; built in PR #3)
 
-- This event is **Round 1**.
-- Login: 16 fixed Office-character usernames, no passwords, no sign-up.
-- The coordinator password is needed only at challenge 12, typed on the team's laptop. This replaces the checkpoint approval and the PIN flow.
-- Each team's timer and leaderboard entry starts at its first login. The timer stops once all clues are done.
-- The full spec and a paste-ready prompt for GitHub Copilot are in `docs/COPILOT_PROMPT.md`.
+| Rule | How it works |
+|---|---|
+| Round label | UI says Round 1; default event key `scranton-2026-round-1` |
+| Team login | Type (or tap) one of 16 Office names: Michael, Dwight, Jim, Pam, Andy, Angela, Kevin, Oscar, Stanley, Phyllis, Ryan, Kelly, Creed, Meredith, Toby, Darryl. No password, no sign-up. Odd numbers play set A, even set B. |
+| Desk claim | The first laptop to clock in as a name holds it. Others see "This desk is taken". Signing out frees the desk; the coordinator can also release it from `/admin`. |
+| Coordinator password | Needed only after challenge 12, typed on the team's laptop (`HUNT_ADMIN_PASSWORD`). Wrong tries wait 5 s and don't count as team mistakes. The challenge 7 approval and the PIN flow are gone. `/admin` still uses the same password. |
+| Timer | Starts at the team's first clock-in (never reset). Stops when the team clears challenge 13 (all 13 words collected). The sentence step is after the clock. |
+| Coordinator | Username `rzvaishnavi` + `HUNT_ADMIN_PASSWORD` (typing the username reveals the password box). There is no `admin` username. |
+| Team screen | Shows the desk's question set (Set 1 = old set A, odd desks; Set 2 = set B, even desks), the round rules beside every challenge, a live `REC` clock, and the final clock time at the end. |
+| Leaderboard | Coordinator-only (`/leaderboard` and `/admin`); the API never sends it to teams. Every team appears from its first clock-in. Order: progress (a solved sentence counts as 14), then clock time, then hearts left, then fewer wrong answers. The winner is the top team that has solved the sentence, so it is provisional until the others finish. |
+| Environment | `HUNT_TEAMS` is no longer used. Still required: `HUNT_ADMIN_PASSWORD` (12+ chars), `HUNT_SESSION_SECRET` (32+ chars); optional `HUNT_EVENT`. |
+
+Open questions for Rizu: should the clock stop on the correct sentence instead? Should a winner be locked in when the first team finishes?
 
 ## 8. Next steps
 
-1. Rizu: set the `HUNT_*` variables, apply the schema, then redeploy `main` (section 4.1–4.2).
+1. Rizu: apply the schema, set `HUNT_ADMIN_PASSWORD`, `HUNT_SESSION_SECRET`, `HUNT_EVENT`, then redeploy (section 4.1–4.2). Make the repo private and change the leaked Supabase password (4.4b).
 2. Build the design system on branch `claude/project-thread-yy197i`, plan in `docs/superpowers/plans/2026-12-14-swiss-80s-design-system.md`.
 3. Drop cutout PNGs into `public/posters/<stage>/` and enable them in `app/design/posters.js`.
 4. Rehearsal event on the preview deployment.

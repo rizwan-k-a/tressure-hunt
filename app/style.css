@@ -147,6 +147,23 @@ legend { font: 800 .95rem var(--display); padding-inline: .3rem; }
 .miss { background: var(--coral); }
 .finish { font-size: 1.16rem; padding: 1rem; background: var(--ochre); border: var(--rule); box-shadow: var(--shadow-hard); }
 
+/* Round 1 desks, rules and clock */
+.desks-title { margin: 1.4rem 0 .5rem; padding-top: 1rem; border-top: var(--rule); }
+.desks { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: .5rem; padding: 0; margin: 0; list-style: none; }
+.desks button { width: 100%; padding: .45rem .5rem; box-shadow: 2px 2px 0 var(--ink); font-weight: 500; text-align: left; }
+.desks button.picked { background: var(--cobalt); color: var(--paper); }
+.desks button:disabled { box-shadow: none; text-decoration: line-through; }
+.desks small { display: block; font: 600 .6rem var(--mono); letter-spacing: .1em; color: inherit; }
+.set { background: var(--cyan); }
+.rec.stopped { background: var(--ink); color: var(--paper); }
+.rec.stopped i { animation: none; background: var(--paper); }
+.clock { font-family: var(--mono); font-weight: 600; white-space: nowrap; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.rules { padding: 1rem 1.1rem; border: var(--rule); background: var(--newsprint); }
+.rules ol { margin: 0; padding-left: 1.2rem; display: grid; gap: .35rem; font-size: .85rem; line-height: 1.35; }
+.final-time { margin: .6rem 0; font: 600 clamp(2.4rem, 7vw, 4rem)/1 var(--mono); letter-spacing: -.02em; }
+.team-meta a { font-weight: 700; }
+
 /* Footer: navy bar with three-line cast-billing columns */
 .footer { margin-top: 3rem; background: var(--navy); color: var(--paper); border-top: var(--rule); }
 .footer .wrap { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 2rem; padding-block: 1.4rem; }
