@@ -270,3 +270,17 @@ test('games saved before the revision are upgraded and keep playing', () => {
   assert.equal(play(game, 'JIM', { action: 'clock-in', value: 'a', teamName: 'Old Save' }, 0).status, 200);
   assert.equal(publicGame(game, 'JIM', 10).team.status, 'running');
 });
+
+test("the coordinator can delete one team's data, even mid-game, and it leaves the leaderboard", () => {
+  const game = createGame(roster, 0);
+  play(game, 'OSCAR', { action: 'clock-in', value: 'a', teamName: 'Accountants' }, 0);
+  play(game, 'ANGELA', { action: 'clock-in', value: 'b', teamName: 'Cats' }, 0);
+  assert.equal(rankings(game, 10).length, 2);
+  assert.equal(play(game, 'admin', { action: 'delete', teamId: 'OSCAR' }, 20).status, 200);
+  assert.deepEqual(rankings(game, 30).map(row => row.id), ['ANGELA']);
+  assert.equal(game.teams.OSCAR.teamName, null);
+  assert.equal(game.teams.OSCAR.claimedBy, null);
+  assert.deepEqual(game.teams.OSCAR.attempts, []);
+  assert.equal(play(game, 'admin', { action: 'delete', teamId: 'OSCAR' }, 40).status, 409, 'nothing left to delete');
+  assert.equal(play(game, 'OSCAR', { action: 'clock-in', value: 'c', teamName: 'New Oscar' }, 50).status, 200);
+});
