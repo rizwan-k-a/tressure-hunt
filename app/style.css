@@ -135,8 +135,9 @@ td ul { max-height: 9rem; overflow-y: auto; margin: .35rem 0; padding-inline-sta
 .block { display: block; }
 
 /* Challenges */
-.vault { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; background: var(--steel); border: var(--rule); padding: .65rem; width: min(100%, 19rem); margin-block: 1rem; }
-.tile { aspect-ratio: 1; font: 600 clamp(1.3rem, 5vw, 2rem) var(--mono); }
+.vault { display: grid; grid-template-columns: repeat(3, 1fr); gap: .25rem; background: var(--ink); border: var(--rule); padding: .4rem; width: min(100%, 34rem); margin-block: 1rem; }
+.tile { position: relative; aspect-ratio: 16 / 9; padding: 0; background: var(--steel) url(/posters/puzzle/conference-remix.jpg) no-repeat; background-size: 300% 300%; }
+.tile small { position: absolute; right: .25rem; bottom: .2rem; padding: 0 .25rem; background: var(--paper); border: 1px solid var(--ink); font: 600 .65rem/1.3 var(--mono); }
 .tile.blank { background: var(--newsprint); box-shadow: none; border-style: dashed; }
 .tile:disabled:not(.blank) { opacity: .9; }
 .prompt { padding: .9rem 1rem; margin-block: .75rem; background: var(--newsprint); border-left: 6px solid var(--ink); }
@@ -208,3 +209,27 @@ legend { font: 800 .95rem var(--display); padding-inline: .3rem; }
   .rec i { animation: none; }
   button { transition: none; }
 }
+
+/* Round 1 revision: landscape backdrop, picture puzzle, choices, charts, withdraw */
+.cold-open__land { position: absolute; left: 0; right: 0; bottom: 0; height: 46%; width: 100%; pointer-events: none; }
+.gate-art { margin-block: .5rem 1rem; border: var(--rule); box-shadow: var(--shadow-hard); }
+.coral { background: var(--coral); }
+.options { display: grid; gap: .6rem; margin-block: .8rem; }
+.option { display: flex; gap: .8rem; align-items: baseline; text-align: left; padding: .8rem 1rem; background: var(--paper); }
+.option strong { font: 600 1rem var(--mono); color: var(--cobalt); }
+.option:hover:enabled { background: var(--newsprint); }
+.chart { margin: .8rem 0; padding: 1rem 1rem .6rem; border: var(--rule); background: var(--paper); }
+.chart__bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; align-items: end; height: 11rem; border-bottom: var(--rule); }
+.chart__bar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: .3rem; font: 500 .85rem var(--sans); }
+.chart__bar i { display: block; width: 70%; background: var(--ochre); border: var(--rule); }
+.chart__bar span:last-child { transform: translateY(1.6rem); }
+.chart__value { font: 600 .85rem var(--mono); }
+.chart figcaption { margin-top: 1.8rem; color: var(--slate); font-size: .85rem; }
+.danger { background: var(--coral); color: var(--ink); }
+.withdraw { margin-top: 1rem; }
+.confirm { display: inline-flex; gap: .4rem; flex-wrap: wrap; }
+.ticks { display: grid; gap: .5rem; margin: 0; padding: .8rem 1rem; border: var(--rule); background: var(--paper); }
+.ticks legend { padding: 0 .3rem; font-weight: 700; }
+.tick { display: flex; gap: .7rem; align-items: center; padding: .5rem .3rem; border-bottom: var(--hairline); cursor: pointer; }
+.tick:last-child { border-bottom: 0; }
+.tick input { width: 1.25rem; height: 1.25rem; accent-color: var(--cobalt); }

@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
-import { play, publicGame } from '../../../lib/game.mjs';
+import { play, publicGame, upgradeGame } from '../../../lib/game.mjs';
 import { coordinatorUsername } from '../../../lib/roster.mjs';
 import { randomUUID } from 'node:crypto';
-import { authenticate, commitGame, findEvent, isCoordinatorPassword, loadGame, readSession, sessionFor } from '../../../lib/storage.mjs';
+import { authenticate, commitGame, findEvent, isGatePassword, loadGame, readSession, sessionFor } from '../../../lib/storage.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,6 +20,7 @@ const failure = error => {
 export async function GET(req) {
   try {
     const { state } = await loadGame();
+    upgradeGame(state);
     return reply(publicGame(state, actorIn(state, getSession(req)), Date.now()));
   } catch (error) {
     return failure(error);
@@ -84,7 +85,7 @@ export async function POST(req) {
   }
 }
 
-const verifyCoordinator = password => isCoordinatorPassword(password);
+const verifyCoordinator = (password, gate) => isGatePassword(password, gate);
 
 async function run(actor, command, id, allowed) {
   try {
@@ -94,6 +95,7 @@ async function run(actor, command, id, allowed) {
     };
     for (let retry = 0; retry < 10; retry++) {
       const { state, version } = await loadGame();
+      upgradeGame(state);
       if (!allowed(state)) return reply({ message: 'Your desk was released. Clock in again.', data: publicGame(state, null, Date.now()) }, 401);
       const now = Date.now();
       const result = play(state, actor, command, now, { verifyCoordinator });
@@ -110,6 +112,7 @@ async function run(actor, command, id, allowed) {
         const previous = await replay();
         if (!previous) return reply({ message: 'Command ID is already in use.' }, 409);
         const latest = await loadGame();
+        upgradeGame(latest.state);
         return reply({ message: previous.message, data: publicGame(latest.state, actor, Date.now()) }, previous.status);
       }
     }
