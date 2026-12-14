@@ -1,29 +1,43 @@
-/* Shared design tokens: mid-century Swiss poster palette and type. Reuse these everywhere. */
+/* Swiss-80s Office Sitcom tokens. The only file allowed to hold raw colour values. See DESIGN.md. */
 :root {
   color-scheme: light;
-  --paper: #ece7da;
-  --white: #f7f4ec;
-  --panel: #dcd7cb;
-  --ink: #161616;
-  --muted: #5a5852;
-  --line: #cfc9bb;
-  --teal: #4f8b9b;
-  --navy: #1f4b8e;
-  --blue: #3a83c9;
-  --mustard: #b98a2e;
-  --mustard-soft: #ead7a8;
-  --aqua: #5bbcb4;
-  --coral: #e08a6c;
-  --concrete: #c9c4bb;
-  --ledge: #e9e5dc;
-  --success: #2f6b78;
-  --success-soft: #dcebee;
-  --danger: #a8402a;
-  --danger-soft: #f6e0d8;
-  --gold: var(--mustard);
+
+  /* Core palette */
+  --paper: #F2EFE4;      /* Archival Paper: primary canvas */
+  --newsprint: #E4E0D3;  /* Warm Newsprint: secondary surface, stage walls */
+  --ink: #1C1D1B;        /* Printer's Ink: text, borders, hairlines */
+  --slate: #52534F;      /* Muted Slate Ink: metadata, billing */
+  --cyan: #5AB5AC;       /* Dunder Cyan: watercooler circle, highlights */
+  --coral: #D97E63;      /* Terracotta Coral: floor plane, warm contrast */
+  --cobalt: #3478C6;     /* Corporate Cobalt: conference floor, primary action */
+  --ochre: #B68B38;      /* Safety Ochre: venetian blinds, warnings */
+  --steel: #5B8BA0;      /* Steel Roof Blue-Grey: sky, headers */
+  --navy: #1D3C63;       /* Deep Navy: footer bar, dark surface */
+
+  /* Structure */
+  --rule: 2px solid var(--ink);
+  --hairline: 1px solid var(--ink);
+  --shadow-hard: 4px 4px 0 var(--ink);
+  --radius: 0;
+
+  /* Type: next/font variables first, then system fallbacks for offline LAN play */
+  --display: var(--font-archivo, "Helvetica Neue"), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --sans: var(--font-dm-sans, "Helvetica Neue"), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --mono: var(--font-plex-mono, ui-monospace), ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  /* Legacy aliases used by existing components. Point only at tokens above. */
+  --white: var(--paper);
+  --panel: var(--newsprint);
+  --muted: var(--slate);
+  --line: var(--ink);
+  --teal: var(--steel);
+  --blue: var(--cobalt);
+  --aqua: var(--cyan);
+  --mustard: var(--ochre);
+  --gold: var(--ochre);
   --dark-gold: var(--navy);
-  --green: var(--success);
-  --red: var(--danger);
-  --sans: "Helvetica Neue", Helvetica, Arial, "Nimbus Sans", "Liberation Sans", sans-serif;
-  --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --success: var(--navy);
+  --green: var(--navy);
+  --danger: var(--coral);
+  --red: var(--coral);
 }

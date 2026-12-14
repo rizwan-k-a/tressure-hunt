@@ -2,6 +2,10 @@
 
 A team treasure-hunt game. Teams complete 13 challenges to collect the words for a hidden sentence. The README shows only numbered word slots; the game reveals each word when the team clears its challenge.
 
+## Round 1
+
+Round 1 rules (16 Office-name desks with no passwords, coordinator username `rzvaishnavi`, coordinator password only after challenge 12, per-team clocks, coordinator-only leaderboard) are in [`docs/CONTEXT.md`](docs/CONTEXT.md) section 7. Where this README differs, section 7 wins.
+
 ## In short
 
 - **What is it?** A team race to find a hidden sentence, one word at a time.
@@ -13,7 +17,7 @@ A team treasure-hunt game. Teams complete 13 challenges to collect the words for
 
 ## Design kit
 
-Reuse `app/design/palette.css` for the shared colours and Helvetica-style type, and `app/design/geometry.js` and `geometry.css` for the original geometric scenes, colour bars and poster frames. The earlier SVG illustrations remain in `public/art/`.
+The Swiss-80s Office Sitcom design system is specified in [`DESIGN.md`](DESIGN.md). Tokens live in `app/design/palette.css`, CSS stages A–D in `app/design/stages.css`, and the `Stage`, `Scene`, `Poster` and `ColorBar` components in `app/design/geometry.js`. Drop cutout PNGs into `public/posters/<stage>/` and enable them in `app/design/posters.js`. `npm test` includes design guardrails (`test/design.test.mjs`). Project context and known issues: [`docs/CONTEXT.md`](docs/CONTEXT.md).
 
 ## Challenge map
 
@@ -81,8 +85,7 @@ Open `http://localhost:3000/admin`, sign in with `HUNT_ADMIN_PASSWORD`, then sta
 | `SUPABASE_URL` | Supabase Project URL (`https://<project-ref>.supabase.co`), not a Postgres connection string. |
 | `SUPABASE_SECRET_KEY` | Server-only `sb_secret_...` key from Supabase **Project Settings → API Keys**. A legacy `SUPABASE_SERVICE_ROLE_KEY` also works if `SUPABASE_SECRET_KEY` is unset. Do not use the publishable key, anon key, or database password. |
 | `HUNT_EVENT` | A new event name, such as `scranton-2026`. |
-| `HUNT_TEAMS` | The JSON roster shown in [`.env.example`](.env.example), with unique team passwords. Paste the array without the outer shell quotes. |
-| `HUNT_ADMIN_PASSWORD` | A unique password of at least 12 characters. |
+| `HUNT_ADMIN_PASSWORD` | The coordinator password, at least 6 characters. Set it only in Vercel, never in the repo. |
 | `HUNT_SESSION_SECRET` | At least 32 random characters, for example from `openssl rand -hex 32`. |
 
 If the Supabase integration already synced the URL and secret key to Vercel, leave them in place and set the `HUNT_*` variables. Keep credentials server-only: never add a `NEXT_PUBLIC_` prefix to a secret or commit its value.
