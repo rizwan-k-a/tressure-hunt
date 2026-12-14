@@ -45,7 +45,7 @@ The Sentence Hunt (Scranton Edition) is a laptop-based team race for a live offi
 
 ### 4.2 Supabase schema not verifiable yet
 - The Supabase connector sees the organization "The tressure hunt" but lists **no projects** in it. The database was created through the Vercel Marketplace integration, which lives in a Vercel-managed organization that this connector can't open. So tables, advisors and logs could not be checked.
-- Unless someone already ran it, `supabase/schema.sql` has not been applied. After the redeploy, a `404` from `hunt_load` in Vercel runtime logs means the schema is missing. Fix: open the database from Vercel → Storage → the Supabase store → "Open in Supabase", then SQL Editor → paste `supabase/schema.sql` → Run.
+- **Confirmed: the schema is not applied.** The PR #3 preview (built after the variables were added) reaches Supabase and gets `Storage request hunt_load failed (404)`. So the credentials work; the tables and functions are missing. Fix: open the database from Vercel → Storage → the Supabase store → "Open in Supabase", then SQL Editor → paste `supabase/schema.sql` → Run.
 
 ### 4.3 Deployment protection
 - Vercel Authentication (SSO) protects every deployment except custom domains. Teams opening the `.vercel.app` URL will be asked to log in to Vercel. Before the event, either add a custom domain or turn protection off for production in Settings → Deployment Protection.
