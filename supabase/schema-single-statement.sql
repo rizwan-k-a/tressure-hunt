@@ -121,11 +121,11 @@ $s14$;
 revoke all on public.hunt_teams from anon, authenticated
 $s15$;
   execute $s16$
-grant select on public.hunt_teams to service_role
+grant select, insert, update, delete on public.hunt_teams to service_role
 $s16$;
   execute $s17$
 create or replace function public.hunt_sync_teams()
-returns trigger language plpgsql set search_path = '' as $$
+returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   insert into public.hunt_teams as t (event, round, character, team_name, started_at, ended_at, sentence_solved_at,
     files_cleared, hearts_left, wrong_answers, updated_at)
@@ -146,6 +146,10 @@ begin
   where (t.team_name, t.started_at, t.ended_at, t.sentence_solved_at, t.files_cleared, t.hearts_left, t.wrong_answers)
     is distinct from (excluded.team_name, excluded.started_at, excluded.ended_at, excluded.sentence_solved_at,
       excluded.files_cleared, excluded.hearts_left, excluded.wrong_answers);
+  -- A team the coordinator deleted (desk reset) disappears from the results too.
+  delete from public.hunt_teams t where t.event = new.event and not exists (
+    select 1 from jsonb_each(new.state->'teams') as x(key, value)
+    where coalesce(x.value->>'name', x.key) = t.character and x.value->>'startedAt' is not null);
   return new;
 end;
 $$

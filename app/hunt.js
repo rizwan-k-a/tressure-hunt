@@ -375,9 +375,7 @@ function Challenge({ data, now, busy, send }) {
     <div className="puzzle"><div className="vault" aria-label="Sliding picture puzzle">{team.board.map((tile, i) => <button
       className={tile ? 'tile' : 'tile blank'} key={i} aria-label={tile ? `Tile ${tile}` : 'Empty slot'}
       style={tile ? { backgroundPosition: `${((tile - 1) % 3) * 50}% ${Math.floor((tile - 1) / 3) * 50}%` } : undefined}
-      disabled={busy || !slide(team.board, tile)} onClick={() => send('slide', tile)}>{tile ? <small>{tile}</small> : ' '}</button>)}</div>
-      <figure className="puzzle__target"><img src="/posters/puzzle/office-cast.jpg" alt="The finished picture: the Office cast behind Michael’s desk" width="1200" height="1200" />
-        <figcaption>The finished picture</figcaption></figure></div>
+      disabled={busy || !slide(team.board, tile)} onClick={() => send('slide', tile)}>{tile ? <small>{tile}</small> : ' '}</button>)}</div></div>
     <div className="controls"><span>{team.moves} {team.moves === 1 ? 'move' : 'moves'}</span><button disabled={busy || !team.moves} onClick={() => send('reset-board')}>Reset board</button></div>
     {heartClues}
   </>;
@@ -519,15 +517,17 @@ function Admin({ data, now, busy, send }) {
   </>;
 }
 
-// Cancel stops a running team (clock stops, desk freed, record kept). Reset wipes a stopped desk for a new team.
+// Cancel stops a running team (clock stops, desk freed, record kept). Delete erases a team's data and frees the desk.
 function DeskAction({ team, busy, send }) {
-  const [sure, setSure] = useState(false);
+  const [confirm, setConfirm] = useState(null);
   const running = team.startedAt !== null && team.status === 'running';
-  const action = running ? 'cancel' : team.startedAt !== null ? 'reset' : null;
-  if (!action) return null;
-  const label = action === 'cancel' ? 'Cancel team' : 'Reset desk';
-  return sure ? <span className="confirm"><button className="danger" disabled={busy} onClick={async () => { await send(action, null, team.id); setSure(false); }}>
-    {action === 'cancel' ? 'Yes, stop their clock' : 'Yes, wipe this desk'}</button>
-    <button className="quiet" disabled={busy} onClick={() => setSure(false)}>No</button></span>
-    : <button className="quiet" disabled={busy} onClick={() => setSure(true)}>{label}</button>;
+  if (team.startedAt === null && team.teamName === null) return null;
+  if (confirm) return <span className="confirm">
+    <span>{confirm === 'cancel' ? 'Stop their clock?' : `Delete ${team.teamName ?? team.name} for good?`}</span>
+    <button className="danger" disabled={busy} onClick={async () => { await send(confirm, null, team.id); setConfirm(null); }}>
+      {confirm === 'cancel' ? 'Yes, cancel' : 'Yes, delete'}</button>
+    <button className="quiet" disabled={busy} onClick={() => setConfirm(null)}>No</button></span>;
+  return <span className="confirm">
+    {running && <button className="quiet" disabled={busy} onClick={() => setConfirm('cancel')}>Cancel team</button>}
+    <button className="quiet" disabled={busy} onClick={() => setConfirm('delete')}>Delete team data</button></span>;
 }
