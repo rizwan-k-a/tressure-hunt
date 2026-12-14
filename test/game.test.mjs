@@ -198,7 +198,15 @@ test('both sheets have 10 class-10 questions, 5 easy and 5 hard, each with two c
       }
     }
     const categories = sheet.map(question => question.category.split(' ')[0]);
-    for (const kind of ['Technical', 'Maths', 'Commerce', 'Games']) assert.equal(categories.filter(c => c === kind).length, 2, `${set} ${kind}`);
+    for (const kind of ['Technical', 'English', 'Commerce', 'Games']) assert.equal(categories.filter(c => c === kind).length, 2, `${set} ${kind}`);
+    for (const stage of quizStages) {
+      const question = questions[set][stage];
+      if (!question.passage) continue;
+      assert.equal(question.answers[0], question.reward, 'the passage word is the hidden sentence word');
+      const position = Number(question.clues[1].match(/= (\d+)\./)[1]);
+      const words = question.passage.replace(/’/g, "'").split(/\s+/).map(word => word.replace(/[.,]$/, ''));
+      assert.equal(words[position - 1], question.reward, `${set}/${stage}: word ${position}`);
+    }
     assert.deepEqual(sheet.filter(question => question.category === 'Technical English').map(question => question.type), ['select', 'checkbox']);
   }
   assert.ok(isCorrect(questions.A[10], '46,000'), 'thousands separators are fine');

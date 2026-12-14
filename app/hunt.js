@@ -384,6 +384,7 @@ function Challenge({ data, now, busy, send }) {
       <p>{tag(question.category, 'gold')} {tag(question.level === 'easy' ? 'Warm-up' : 'Tougher one')}</p>
       <p className="prompt">{question.prompt}</p>
       {question.chart && <Chart chart={question.chart} />}
+      {question.passage && <blockquote className="passage">{question.passage}</blockquote>}
       {heartClues}
       {seconds > 0 && <p className="notice error">Locked: {seconds} s left</p>}
       {question.type === 'select' ? <SelectAnswer options={question.options} disabled={locked} send={send} />
