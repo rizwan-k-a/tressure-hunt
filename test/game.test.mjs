@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomInt } from 'node:crypto';
-import { createGame, play, publicGame, circuitTargets, rankings, elapsed, upgradeGame } from '../lib/game.mjs';
+import { createGame, play, publicGame, circuitTargets, bulbGates, rankings, elapsed, upgradeGame } from '../lib/game.mjs';
 import { roster } from '../lib/roster.mjs';
 import { questions, quizStages, isCorrect } from '../lib/questions.mjs';
 import { evaluateCircuit, gateOptions, slide, solved, shuffledBoard } from '../lib/puzzles.mjs';
@@ -40,12 +40,16 @@ test('vault shuffles are permutations, unsolved and solvable; moves cannot wrap 
   assert.equal(slide([1, 2, 0, 3, 4, 5, 6, 7, 8], 3), null);
 });
 
-test('circuit diagnostics admit exactly one legal placement (out of 2,916)', () => {
+test('the bulb test rows admit only two of 2,916 placements, both agreeing with the clues', () => {
   const combinations = gateOptions.reduce((list, options) => list.flatMap(gates => options.map(gate => [...gates, gate])), [[]]);
   assert.equal(combinations.length, 2916);
-  assert.deepEqual(combinations.filter(gates => circuitTargets.every(({ input, output }) =>
-    evaluateCircuit(gates, input).every((bit, i) => bit === output[i]))), [circuit]);
+  const passing = combinations.filter(gates => circuitTargets.every(({ input, bulbs }) =>
+    bulbGates.every((gate, i) => evaluateCircuit(gates, input)[gate] === bulbs[i])));
+  assert.equal(passing.length, 2);
+  assert.ok(passing.some(gates => gates.join() === circuit.join()));
+  for (const gates of passing) assert.deepEqual([gates[2], gates[6], gates[7]], ['NAND', 'OR', 'AND'], 'clues: G3 NAND, G7 OR, G8 AND');
   assert.deepEqual(evaluateCircuit(circuit), Array(8).fill(1));
+  assert.ok(new Set(circuitTargets.map(row => row.bulbs.join(''))).size >= 3, 'rows light different bulbs');
 });
 
 test('two-team competition: free order 1-7, Wi-Fi unlocks 8-12, then the circuit, the sentence and ranking', () => {
@@ -130,6 +134,8 @@ test('two-team competition: free order 1-7, Wi-Fi unlocks 8-12, then the circuit
       assert.equal(publicGame(game, id, now).puzzleClues.length, 1);
     }
     assert.equal(run(id, 'circuit', 13, Array(8).fill('AND')).status, 400);
+    assert.equal(run(id, 'circuit', 13, circuit).status, 429, 'a failed test locks the board');
+    now = team.until;
     assert.equal(run(id, 'circuit', 13, circuit).status, 200);
     assert.equal(team.cluesDoneAt, now - 1);
     const frozen = elapsed(team, now);
@@ -166,11 +172,11 @@ test('server lockouts escalate, clues unlock progressively, and the next quiz re
     assert.equal(run('quiz', '1').status, 400);
     assert.equal(team.until - now, seconds * 1000);
     assert.equal(team.clues, Math.min(2, Math.max(0, i - 1)));
-    assert.equal(run('quiz', 'A').status, 429);
+    assert.equal(run('quiz', 'where').status, 429);
     now = team.until;
   }
   assert.equal(run('heart').changed, false);
-  assert.equal(run('quiz', 'A').status, 200);
+  assert.equal(run('quiz', 'where').status, 200);
   assert.deepEqual([team.stage, team.wrong, team.until, team.clues], [3, 0, 0, 0]);
   assert.equal(run('heart').status, 200);
   assert.deepEqual([team.hearts, team.clues], [2, 1]);
@@ -179,37 +185,33 @@ test('server lockouts escalate, clues unlock progressively, and the next quiz re
   assert.equal(team.clues, 1, 'a wrong answer alone does not open a clue until the third miss');
 });
 
-test('both sheets have 10 class-10 questions, 5 easy and 5 hard, each with two clues and a checkable answer', () => {
+test('both sheets have 10 class-10 questions, 5 easy and 5 hard, each with a passage, two clues and a word answer', () => {
   for (const set of ['A', 'B']) {
     const sheet = quizStages.map(stage => questions[set][stage]);
     assert.equal(sheet.length, 10);
-    assert.equal(sheet.filter(question => question.level === 'easy').length, 5);
-    assert.deepEqual(sheet.slice(0, 5).map(question => question.level), Array(5).fill('easy'));
+    assert.deepEqual(sheet.map(question => question.level), [...Array(5).fill('easy'), ...Array(5).fill('hard')]);
     for (const question of sheet) {
       assert.equal(question.clues.length, 2);
-      assert.ok(isCorrect(question, question.answers[0]), `${set}: ${question.prompt}`);
-      assert.ok(isCorrect(question, ` ${question.answers[0].toUpperCase()} `), 'case and spaces are ignored');
+      assert.ok(question.passage, `${set}: every question has a passage`);
+      assert.equal(question.answers[0], question.reward, 'the passage word is the hidden sentence word');
+      assert.ok(isCorrect(question, ` ${question.reward.toUpperCase().replace("'", '’')} `), 'case, spaces and curly apostrophes are ignored');
       assert.equal(isCorrect(question, 'definitely wrong'), false);
-      if (question.options && question.type !== 'checkbox') assert.ok(question.options.some(option => isCorrect(question, option.text)));
-      if (question.type === 'checkbox') {
-        assert.ok(isCorrect(question, 'C+A'), 'tick order does not matter');
-        assert.equal(isCorrect(question, 'A'), false, 'every correct box must be ticked');
-        assert.equal(isCorrect(question, 'A+B+C'), false, 'no wrong boxes');
+      const position = Number(question.clues[1].match(/the (\d+)(st|nd|rd|th) word/)[1]);
+      const words = question.passage.replace(/’/g, "'").split(/\s+/).map(word => word.replace(/[.,]$/, ''));
+      assert.equal(words[position - 1].toLowerCase(), question.reward.toLowerCase(), `${set}: word ${position} of “${question.passage}”`);
+      if (question.options) {
+        const right = question.options.filter(option => question.clues[1].includes(`number ${option.number}`) || question.clues[1].includes(option.text));
+        assert.ok(question.options.every(option => Number.isInteger(option.number)), 'every option carries a number');
+        assert.ok(right.length >= 1 || question.type === 'checkbox');
       }
     }
     const categories = sheet.map(question => question.category.split(' ')[0]);
     for (const kind of ['Technical', 'English', 'Commerce', 'Games']) assert.equal(categories.filter(c => c === kind).length, 2, `${set} ${kind}`);
-    for (const stage of quizStages) {
-      const question = questions[set][stage];
-      if (!question.passage) continue;
-      assert.equal(question.answers[0], question.reward, 'the passage word is the hidden sentence word');
-      const position = Number(question.clues[1].match(/= (\d+)\./)[1]);
-      const words = question.passage.replace(/’/g, "'").split(/\s+/).map(word => word.replace(/[.,]$/, ''));
-      assert.equal(words[position - 1], question.reward, `${set}/${stage}: word ${position}`);
-    }
     assert.deepEqual(sheet.filter(question => question.category === 'Technical English').map(question => question.type), ['select', 'checkbox']);
   }
-  assert.ok(isCorrect(questions.A[10], '46,000'), 'thousands separators are fine');
+  // Tick-all questions: the right options' numbers add up to the word position.
+  assert.equal(questions.A[8].options[0].number + questions.A[8].options[2].number, 5);
+  assert.equal(questions.B[8].options[0].number + questions.B[8].options[2].number, 4);
 });
 
 test('timed clues after the free hearts wait 30 s, 1 min, 1 min 30 s, then 2 min each', () => {

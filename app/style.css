@@ -279,3 +279,21 @@ legend { font: 800 .95rem var(--display); padding-inline: .3rem; }
 .ghost:hover:enabled { box-shadow: none; transform: none; background: var(--newsprint); }
 
 @media (prefers-reduced-motion: reduce) { .progress__bar i { transition: none; } }
+
+/* Final circuit diagram */
+.circuit-diagram { display: block; width: 100%; max-width: 44rem; margin: 1rem 0; background: var(--card-2); border: var(--rule); box-shadow: var(--shadow-hard); }
+.circuit-diagram text { fill: var(--ink); font: 600 13px var(--sans); }
+.circuit-diagram .gate-id { fill: var(--fog); font-size: 11px; }
+.circuit-diagram .wire { fill: none; stroke: var(--steel); stroke-width: 2; }
+.circuit-diagram .pin { fill: var(--card); stroke: var(--ink); stroke-width: 2; }
+.circuit-diagram .gate-box { fill: var(--card); stroke: var(--edge); stroke-width: 2; }
+.circuit-diagram .gate-box.set { stroke: var(--cobalt); }
+.circuit-diagram .bulb circle { fill: var(--card); stroke: var(--fog); stroke-width: 2; }
+.circuit-diagram .bulb rect { fill: var(--fog); }
+.circuit-diagram .bulb.on circle { fill: var(--ochre); stroke: var(--ochre); }
+.circuit-diagram .bulb.on rect { fill: var(--ochre); }
+
+/* Numbered options: the right option's number points to a word in the passage */
+.numbered-options { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: .5rem; }
+.numbered-options li { display: grid; grid-template-columns: 2rem 1fr auto; align-items: center; gap: .6rem; padding: .6rem .8rem; background: var(--card-2); border: var(--hairline); }
+.option-number { min-width: 2.2rem; text-align: center; padding: .2rem .4rem; background: var(--ochre); color: var(--raw-ink); font: 700 1rem var(--mono); }
