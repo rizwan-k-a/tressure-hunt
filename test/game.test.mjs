@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomInt } from 'node:crypto';
-import { createGame, play, publicGame, circuitTargets, rankings, elapsed } from '../lib/game.mjs';
+import { createGame, play, publicGame, circuitTargets, rankings, elapsed, upgradeGame } from '../lib/game.mjs';
 import { roster } from '../lib/roster.mjs';
 import { questions, quizStages, isCorrect } from '../lib/questions.mjs';
 import { evaluateCircuit, gateOptions, slide, solved, shuffledBoard } from '../lib/puzzles.mjs';
@@ -255,4 +255,12 @@ test('desk claims: first laptop wins, sign-out or coordinator release frees it, 
   assert.equal(publicGame(game, 'admin', 200).leaderboard[0].teamName, 'Paper Tigers');
   assert.equal(publicGame(game, 'admin', 200).leaderboard[0].elapsed, 100);
   assert.equal('leaderboard' in publicGame(game, 'PAM', 200), false);
+});
+
+test('games saved before the revision are upgraded and keep playing', () => {
+  const game = createGame(roster, 0);
+  for (const team of Object.values(game.teams)) for (const key of ['waits', 'clueAt', 'withdrawnAt', 'cancelledBy']) delete team[key];
+  upgradeGame(game);
+  assert.equal(play(game, 'JIM', { action: 'clock-in', value: 'a', teamName: 'Old Save' }, 0).status, 200);
+  assert.equal(publicGame(game, 'JIM', 10).team.status, 'running');
 });
