@@ -92,13 +92,24 @@ test('two-team competition verifies all 20 numeric solutions, passages, approval
   assert.equal(run('admin', 'start').status, 200);
   for (const id of ['TEAM02', 'TEAM01']) {
     const team = game.teams[id];
+    function buyPuzzleClue(stage) {
+      assert.deepEqual(publicGame(game, id, now).puzzleClues, []);
+      const hearts = team.hearts;
+      assert.equal(run(id, 'heart', stage).status, 200);
+      assert.equal(team.hearts, hearts - 1);
+      assert.equal(publicGame(game, id, now).puzzleClues.length, 1);
+    }
+    if (team.set === 'B') buyPuzzleClue(1);
     for (const tile of solveBoard(team.board)) assert.equal(run(id, 'slide', 1, tile).status, 200);
     assert.equal(team.words[0], 'Sometimes');
     for (const [i, stage] of quizStages.entries()) {
       if (stage === 8) {
+        if (team.set === 'B') buyPuzzleClue(7);
         assert.equal(run(id, 'network', 7, 'GOLD42TICKET').status, 409);
         for (const code of ['GOLD', '42', 'TICKET']) assert.equal(run(id, 'node', 7, code).status, 200);
         assert.equal(run(id, 'network', 7, 'GOLD42TICKET').status, 200);
+        assert.equal(run(id, 'heart', 7).status, 409);
+        assert.equal(publicGame(game, id, now).puzzleClues, null);
         assert.equal(run(id, 'approve', 7, null, id).status, 409);
         assert.equal(run('admin', 'approve', null, null, id).status, 200);
       }
@@ -124,6 +135,11 @@ test('two-team competition verifies all 20 numeric solutions, passages, approval
     assert.equal('pin' in publicGame(game, id, now).team, false);
     assert.equal(publicGame(game, 'admin', now).teams.find(t => t.id === id).pin, '424242');
     assert.equal(run(id, 'pin', 12, '424242').status, 200);
+    if (team.set === 'B') {
+      buyPuzzleClue(13);
+      assert.equal(run(id, 'heart', 13).changed, false);
+      assert.equal(publicGame(game, id, now).puzzleClues.length, 1);
+    }
     assert.equal(run(id, 'circuit', 13, Array(8).fill('AND')).status, 400);
     assert.equal(run(id, 'circuit', 13, circuit).status, 200);
     assert.deepEqual([...team.words].sort(), [...sentence].sort());
@@ -138,7 +154,7 @@ test('two-team competition verifies all 20 numeric solutions, passages, approval
   }
   assert.equal(publicGame(game, null, now).winner, 'TEAM02');
   game.teams.TEAM01.finishedAt = game.teams.TEAM02.finishedAt;
-  assert.equal(rankings(game)[0].id, 'TEAM02');
+  assert.equal(rankings(game)[0].id, 'TEAM01');
   game.teams.TEAM01.hearts = game.teams.TEAM02.hearts;
   game.teams.TEAM02.totalWrong += 1;
   assert.equal(rankings(game)[0].id, 'TEAM01');
