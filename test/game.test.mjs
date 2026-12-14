@@ -90,8 +90,9 @@ test('two-team competition verifies all 20 numeric solutions, passages, the coor
     return play(game, who, { action, stage, value, teamId }, now++, { verifyCoordinator: password => password === 'coordinator-pass' });
   }
   assert.equal(run('TEAM01', 'slide', 1, 4).status, 409);
-  assert.equal(run('TEAM01', 'clock-in', null, 'claim-1').status, 200);
-  assert.equal(run('TEAM02', 'clock-in', null, 'claim-2').status, 200);
+  const clockIn = (id, claim, teamName) => play(game, id, { action: 'clock-in', value: claim, teamName }, now++);
+  assert.equal(clockIn('TEAM01', 'claim-1', 'Odd Squad').status, 200);
+  assert.equal(clockIn('TEAM02', 'claim-2', 'Even Stevens').status, 200);
   for (const id of ['TEAM02', 'TEAM01']) {
     const team = game.teams[id];
     function buyPuzzleClue(stage) {
@@ -226,17 +227,22 @@ test('Round 1 roster has 16 fixed Office desks split across both question sets',
 test('desk claims: first laptop wins, sign-out or coordinator release frees it, clock never resets', () => {
   const game = createGame(roster, 0);
   const team = game.teams.PAM;
-  assert.equal(play(game, 'PAM', { action: 'clock-in', value: 'laptop-a' }, 100).status, 200);
+  assert.equal(play(game, 'PAM', { action: 'clock-in', value: 'laptop-a' }, 90).status, 400, 'a team name is required');
+  assert.equal(play(game, 'PAM', { action: 'clock-in', value: 'laptop-a', teamName: 'x' }, 95).status, 400);
+  assert.equal(play(game, 'PAM', { action: 'clock-in', value: 'laptop-a', teamName: '  Paper   Tigers ' }, 100).status, 200);
+  assert.equal(team.teamName, 'Paper Tigers');
   assert.equal(team.startedAt, 100);
-  assert.equal(play(game, 'PAM', { action: 'clock-in', value: 'laptop-b' }, 110).status, 409);
+  assert.equal(play(game, 'PAM', { action: 'clock-in', value: 'laptop-b', teamName: 'Impostors' }, 110).status, 409);
   assert.equal(play(game, 'PAM', { action: 'clock-in', value: 'laptop-a' }, 115).changed, false);
   assert.equal(publicGame(game, null, 120).desks.find(desk => desk.id === 'PAM').claimed, true);
   assert.equal('claimedBy' in publicGame(game, 'PAM', 120).team, false, 'the claim token never reaches the browser');
   assert.equal(play(game, 'admin', { action: 'release', teamId: 'PAM' }, 130).status, 200);
   assert.equal(play(game, 'PAM', { action: 'clock-in', value: 'laptop-b' }, 140).status, 200);
   assert.equal(play(game, 'PAM', { action: 'release' }, 150).status, 200);
-  assert.equal(play(game, 'PAM', { action: 'clock-in', value: 'laptop-c' }, 160).status, 200);
+  assert.equal(play(game, 'PAM', { action: 'clock-in', value: 'laptop-c', teamName: 'Renamed' }, 160).status, 200);
   assert.equal(team.startedAt, 100, 'signing in again keeps the original start time');
+  assert.equal(team.teamName, 'Paper Tigers', 'the registered team name stays');
+  assert.equal(publicGame(game, 'admin', 200).leaderboard[0].teamName, 'Paper Tigers');
   assert.equal(publicGame(game, 'admin', 200).leaderboard[0].elapsed, 100);
   assert.equal('leaderboard' in publicGame(game, 'PAM', 200), false);
 });

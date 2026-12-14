@@ -64,7 +64,8 @@ export async function POST(req) {
       }
       if (!authenticate(id)) return reply({ message: 'That username isn’t on the Round 1 list.' }, 401);
       const claim = session?.actor === id ? session.claim : randomUUID();
-      const res = await run(id, { action: 'clock-in', value: claim }, body.id, () => true);
+      const teamName = typeof body.teamName === 'string' ? body.teamName.slice(0, 60) : '';
+      const res = await run(id, { action: 'clock-in', value: claim, teamName }, body.id, () => true);
       if (res.status === 200) setCookie(res, sessionFor(id, claim));
       return res;
     }

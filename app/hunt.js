@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { circuitInputs, evaluateCircuit, gateOptions, networkNodes, slide, wiring } from '../lib/puzzles.mjs';
 import { ColorBar, Poster, Scene, sceneFor } from './design/geometry';
-import { coordinatorUsername, setLabel } from '../lib/roster.mjs';
+import { setLabel } from '../lib/roster.mjs';
 
 const stages = ['Office Vault', 'Case File 02', 'Case File 03', 'Case File 04', 'Case File 05', 'Case File 06',
   'Network Checkpoint', 'Case File 08', 'Case File 09', 'Case File 10', 'Case File 11',
@@ -157,10 +157,9 @@ export default function Hunt({ mode }) {
 }
 
 function Login({ mode, desks = [], round = 1, busy, send }) {
-  const [account, setAccount] = useState('');
-  const [askPassword, setAskPassword] = useState(mode !== 'team');
-  const coordinator = askPassword || account.trim().toLowerCase() === coordinatorUsername;
-  const free = desks.filter(desk => !desk.claimed).length;
+  const [desk, setDesk] = useState('');
+  const chosen = desks.find(item => item.id === desk);
+  const free = desks.filter(item => !item.claimed).length;
   return <div className="cold-open">
     <span className="streaks" aria-hidden="true"><i /><i /><i /></span>
     <div className="wrap entry">
@@ -175,29 +174,36 @@ function Login({ mode, desks = [], round = 1, busy, send }) {
         </dl>
         <Poster variant="floor" number={num(round)} caption="Previously on The Sentence Hunt: nothing. This is the first episode." />
       </section>
-      <section className="panel signin">
-        <h2>{mode === 'team' ? 'Clock in' : 'Coordinator sign-in'}</h2>
-        <p>{mode === 'team' ? 'Type your desk name. No password. One laptop per desk.' : 'Use the coordinator username and password.'}</p>
-        <form onSubmit={async event => {
+      {mode === 'team' ? <section className="panel signin">
+        <h2>Clock in</h2>
+        <p>Pick your character’s desk and name your team. No password. One laptop per desk.</p>
+        <form onSubmit={event => {
           event.preventDefault();
-          const password = new FormData(event.currentTarget).get('password') ?? undefined;
-          const res = await send('login', { account: account.trim(), password });
-          if (res?.needsPassword) setAskPassword(true);
+          send('login', { account: desk, teamName: new FormData(event.currentTarget).get('teamName') ?? '' });
         }}>
-          <label>Username<input name="account" value={account} onChange={event => setAccount(event.target.value)}
-            autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder={mode === 'team' ? 'Pam' : ''} required maxLength={32} /></label>
-          {coordinator && <label>Password<input name="password" type="password" autoComplete="current-password" required maxLength={256} /></label>}
-          <button disabled={busy} className="primary">{busy ? 'Checking…' : coordinator ? 'Open the console' : 'Clock in'}</button>
+          <label>Character<select name="account" value={desk} onChange={event => setDesk(event.target.value)} required>
+            <option value="" disabled>Choose a desk</option>
+            {desks.map(item => <option key={item.id} value={item.id} disabled={item.claimed}>
+              {item.name}{item.claimed ? ' (taken)' : item.registered ? ' (rejoin)' : ''}</option>)}
+          </select></label>
+          {chosen?.registered ? <p className="muted">This desk already has a team. Clocking in rejoins it; your clock keeps its original start.</p>
+            : <label>Your team name<input name="teamName" autoComplete="off" required minLength={2} maxLength={40} placeholder="Paper Tigers" /></label>}
+          <button disabled={busy || !desk} className="primary">{busy ? 'Checking…' : 'Clock in'}</button>
         </form>
-        {mode === 'team' && <>
-          <p className="desks-title">Desks on the floor today</p>
-          <ul className="desks" aria-label={`Round ${round} desks`}>{desks.map(desk => <li key={desk.id}>
-            <button type="button" className={account.toUpperCase() === desk.id ? 'picked' : ''} disabled={busy || desk.claimed}
-              onClick={() => setAccount(desk.name)} aria-pressed={account.toUpperCase() === desk.id}
-              aria-label={`${desk.name}${desk.claimed ? ', taken' : ''}`}>{desk.name}</button>
-          </li>)}</ul>
-        </>}
-      </section>
+        <p className="muted small">Running the event? <a href="/admin">Coordinator sign-in</a></p>
+      </section> : <section className="panel signin">
+        <h2>Coordinator sign-in</h2>
+        <p>Use the coordinator username and password.</p>
+        <form onSubmit={event => {
+          event.preventDefault();
+          const fields = new FormData(event.currentTarget);
+          send('login', { account: String(fields.get('account')).trim(), password: fields.get('password') });
+        }}>
+          <label>Username<input name="account" autoComplete="username" autoCapitalize="none" spellCheck={false} required maxLength={32} /></label>
+          <label>Password<input name="password" type="password" autoComplete="current-password" required maxLength={256} /></label>
+          <button disabled={busy} className="primary">{busy ? 'Checking…' : 'Open the console'}</button>
+        </form>
+      </section>}
     </div>
   </div>;
 }
@@ -210,8 +216,8 @@ function Standings({ data, now, expanded = false }) {
     <h2>{expanded ? 'Every desk, ranked' : 'Standings'}</h2>
     {winner && <p className="notice"><strong>Fastest solved sentence so far:</strong> {winner.name}</p>}
     {!data.leaderboard.length && <p className="muted">No desks have clocked in yet.</p>}
-    {!!data.leaderboard.length && <div className="scroll"><table><thead><tr><th>#</th><th>Desk</th><th>Files</th><th>Clock</th><th>Hearts</th><th>Wrong</th>{expanded && <th>Status</th>}</tr></thead>
-      <tbody>{data.leaderboard.map((row, i) => <tr key={row.id}><td className="clock">{num(i + 1)}</td><td>{row.name}</td><td>{row.completed}/13</td>
+    {!!data.leaderboard.length && <div className="scroll"><table><thead><tr><th>#</th><th>Team</th><th>Files</th><th>Clock</th><th>Hearts</th><th>Wrong</th>{expanded && <th>Status</th>}</tr></thead>
+      <tbody>{data.leaderboard.map((row, i) => <tr key={row.id}><td className="clock">{num(i + 1)}</td><td><strong>{row.teamName}</strong><br /><small>{row.name}</small></td><td>{row.completed}/13</td>
         <td className="clock">{clock(row)}</td><td>{row.hearts}</td><td>{row.totalWrong}</td>
         {expanded && <td>{row.finishedAt ? 'Sentence solved' : row.running ? 'Clock running' : 'Clock stopped · on sentence'}</td>}</tr>)}</tbody>
     </table></div>}
@@ -232,7 +238,7 @@ function Team({ data, now, busy, send }) {
   const clockTime = team.cluesDoneAt ? timecode(team.cluesDoneAt - team.startedAt) : null;
   return <>
     <div className="lower-third" role="group" aria-label="Your desk">
-      <div className="chyron"><strong>{team.name}</strong><span>Desk {team.number}, {setLabel(team.set)}, Round {data.round}</span></div>
+      <div className="chyron"><strong>{team.teamName ?? team.name}</strong><span>{team.name}’s desk, {setLabel(team.set)}, Round {data.round}</span></div>
       <div className="team-meta">{tag(`${completed}/13 files`, 'gold')}<span className="hearts" aria-label={`${team.hearts} of 3 hearts`}>{'♥'.repeat(team.hearts)}{'♡'.repeat(3 - team.hearts)}</span></div>
     </div>
     <ol className="stage-map" aria-label="Challenge progress">{stages.map((label, index) =>
@@ -415,7 +421,7 @@ function Admin({ data, now, busy, send }) {
         <tbody>{data.teams.map(t => {
           const completed = t.approval ? 12 : t.stage - 1;
           return <tr key={t.id}>
-            <th>{t.name}<br /><small>DESK {num(t.number)} · {setLabel(t.set).toUpperCase()} · {t.claimed ? 'CLAIMED' : 'FREE'}</small></th>
+            <th>{t.teamName ?? '—'}<br /><small>{t.name}, {setLabel(t.set)}, {t.claimed ? 'laptop connected' : 'desk free'}</small></th>
             <td>{completed}/13 · <span className="clock">{t.startedAt === null ? 'not started' : timecode((t.cluesDoneAt ?? now) - t.startedAt)}</span>
               <br /><small>{t.approval ? 'Waiting for your password at their desk' : t.finishedAt ? 'Sentence solved' : t.cluesDoneAt ? 'Clock stopped · on sentence' : t.startedAt ? 'Clock running' : ''}</small></td>
             <td>{t.hearts} / {t.totalWrong}

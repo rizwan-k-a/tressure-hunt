@@ -85,7 +85,7 @@ Open `http://localhost:3000/admin`, sign in with `HUNT_ADMIN_PASSWORD`, then sta
 | `SUPABASE_URL` | Supabase Project URL (`https://<project-ref>.supabase.co`), not a Postgres connection string. |
 | `SUPABASE_SECRET_KEY` | Server-only `sb_secret_...` key from Supabase **Project Settings → API Keys**. A legacy `SUPABASE_SERVICE_ROLE_KEY` also works if `SUPABASE_SECRET_KEY` is unset. Do not use the publishable key, anon key, or database password. |
 | `HUNT_EVENT` | A new event name, such as `scranton-2026`. |
-| `HUNT_ADMIN_PASSWORD` | A unique password of at least 12 characters. |
+| `HUNT_ADMIN_PASSWORD` | The coordinator password, at least 6 characters. Set it only in Vercel, never in the repo. |
 | `HUNT_SESSION_SECRET` | At least 32 random characters, for example from `openssl rand -hex 32`. |
 
 If the Supabase integration already synced the URL and secret key to Vercel, leave them in place and set the `HUNT_*` variables. Keep credentials server-only: never add a `NEXT_PUBLIC_` prefix to a secret or commit its value.

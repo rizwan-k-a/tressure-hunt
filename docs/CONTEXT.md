@@ -121,14 +121,15 @@ Stored in `docs/design-reference/` (and a copy in the project's private files):
 | Rule | How it works |
 |---|---|
 | Round label | UI says Round 1; default event key `scranton-2026-round-1` |
-| Team login | Type (or tap) one of 16 Office names: Michael, Dwight, Jim, Pam, Andy, Angela, Kevin, Oscar, Stanley, Phyllis, Ryan, Kelly, Creed, Meredith, Toby, Darryl. No password, no sign-up. Odd numbers play set A, even set B. |
+| Team login | Pick a character from a dropdown (Michael, Dwight, Jim, Pam, Andy, Angela, Kevin, Oscar, Stanley, Phyllis, Ryan, Kelly, Creed, Meredith, Toby, Darryl) and type your own team name (2–40 chars). The character is the theme, the team name is the registration. No password, no sign-up. Rejoining the same desk keeps the first team name. Odd numbers play set A, even set B. |
 | Desk claim | The first laptop to clock in as a name holds it. Others see "This desk is taken". Signing out frees the desk; the coordinator can also release it from `/admin`. |
 | Coordinator password | Needed only after challenge 12, typed on the team's laptop (`HUNT_ADMIN_PASSWORD`). Wrong tries wait 5 s and don't count as team mistakes. The challenge 7 approval and the PIN flow are gone. `/admin` still uses the same password. |
 | Timer | Starts at the team's first clock-in (never reset). Stops when the team clears challenge 13 (all 13 words collected). The sentence step is after the clock. |
 | Coordinator | Username `rzvaishnavi` + `HUNT_ADMIN_PASSWORD` (typing the username reveals the password box). There is no `admin` username. |
 | Team screen | Shows the desk's question set (Set 1 = old set A, odd desks; Set 2 = set B, even desks), the round rules beside every challenge, a live `REC` clock, and the final clock time at the end. |
 | Leaderboard | Coordinator-only (`/leaderboard` and `/admin`); the API never sends it to teams. Every team appears from its first clock-in. Order: progress (a solved sentence counts as 14), then clock time, then hearts left, then fewer wrong answers. The winner is the top team that has solved the sentence, so it is provisional until the others finish. |
-| Environment | `HUNT_TEAMS` is no longer used. Still required: `HUNT_ADMIN_PASSWORD` (12+ chars), `HUNT_SESSION_SECRET` (32+ chars); optional `HUNT_EVENT`. |
+| Environment | `HUNT_TEAMS` is no longer used. Still required: `HUNT_ADMIN_PASSWORD` (6+ chars, set in Vercel only), `HUNT_SESSION_SECRET` (32+ chars); optional `HUNT_ROUND` (default 1) and `HUNT_EVENT` (default `scranton-2026-round-N`). |
+| Database | `hunt_state` holds the live game per event (one row per round). A trigger copies every started team into `hunt_teams` (event, round, character, team name, started at, ended at, clock seconds, files, hearts, wrong answers). `hunt_round_results` ranks them per round. New round: set `HUNT_ROUND=2` and redeploy. |
 
 Open questions for Rizu: should the clock stop on the correct sentence instead? Should a winner be locked in when the first team finishes?
 

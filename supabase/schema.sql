@@ -72,3 +72,66 @@ revoke execute on function public.hunt_load(text,jsonb), public.hunt_event(text,
 grant execute on function public.hunt_load(text,jsonb), public.hunt_event(text,uuid),
   public.hunt_commit(text,bigint,jsonb,jsonb), public.hunt_restore(text,bigint,jsonb,jsonb) to service_role;
 grant select,insert,update on public.hunt_state, public.hunt_events to service_role;
+
+-- Readable per-round team results, kept in sync from hunt_state by a trigger.
+-- One row per team per event; each round runs as its own event (e.g. scranton-2026-round-1).
+create table if not exists public.hunt_teams (
+  event text not null references public.hunt_state(event),
+  round integer not null,
+  character text not null,          -- theme name: the Office desk the team picked
+  team_name text,                   -- the name the team registered at clock-in
+  started_at timestamptz,           -- first clock-in
+  ended_at timestamptz,             -- clock stopped: all 13 words collected
+  sentence_solved_at timestamptz,   -- final sentence verified
+  clock_seconds integer generated always as (extract(epoch from (ended_at - started_at))::integer) stored,
+  files_cleared integer not null default 0,
+  hearts_left integer not null default 3,
+  wrong_answers integer not null default 0,
+  updated_at timestamptz not null default now(),
+  primary key (event, character)
+);
+create index if not exists hunt_teams_round_idx on public.hunt_teams (round, ended_at);
+alter table public.hunt_teams enable row level security;
+revoke all on public.hunt_teams from anon, authenticated;
+grant select on public.hunt_teams to service_role;
+
+create or replace function public.hunt_sync_teams()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  insert into public.hunt_teams as t (event, round, character, team_name, started_at, ended_at, sentence_solved_at,
+    files_cleared, hearts_left, wrong_answers, updated_at)
+  select new.event, coalesce((new.state->>'round')::integer, 1), coalesce(x.value->>'name', x.key), x.value->>'teamName',
+    to_timestamp((x.value->>'startedAt')::double precision / 1000),
+    to_timestamp((x.value->>'cluesDoneAt')::double precision / 1000),
+    to_timestamp((x.value->>'finishedAt')::double precision / 1000),
+    case when x.value->>'finishedAt' is not null then 13
+      when x.value->>'approval' is not null then 12
+      else greatest((x.value->>'stage')::integer - 1, 0) end,
+    (x.value->>'hearts')::integer, (x.value->>'totalWrong')::integer, now()
+  from jsonb_each(new.state->'teams') as x(key, value)
+  where x.value->>'startedAt' is not null
+  on conflict (event, character) do update set round = excluded.round, team_name = excluded.team_name,
+    started_at = excluded.started_at, ended_at = excluded.ended_at, sentence_solved_at = excluded.sentence_solved_at,
+    files_cleared = excluded.files_cleared, hearts_left = excluded.hearts_left,
+    wrong_answers = excluded.wrong_answers, updated_at = now()
+  where (t.team_name, t.started_at, t.ended_at, t.sentence_solved_at, t.files_cleared, t.hearts_left, t.wrong_answers)
+    is distinct from (excluded.team_name, excluded.started_at, excluded.ended_at, excluded.sentence_solved_at,
+      excluded.files_cleared, excluded.hearts_left, excluded.wrong_answers);
+  return new;
+end;
+$$;
+revoke execute on function public.hunt_sync_teams() from public, anon, authenticated;
+
+drop trigger if exists hunt_sync_teams on public.hunt_state;
+create trigger hunt_sync_teams after insert or update of state on public.hunt_state
+  for each row execute function public.hunt_sync_teams();
+
+-- Leaderboard per round, fastest clock first among teams that collected all 13 words.
+create or replace view public.hunt_round_results with (security_invoker = true) as
+  select round, event, character, team_name, started_at, ended_at, sentence_solved_at, clock_seconds,
+    files_cleared, hearts_left, wrong_answers,
+    rank() over (partition by event order by files_cleared desc, sentence_solved_at is null,
+      clock_seconds nulls last, hearts_left desc, wrong_answers) as position
+  from public.hunt_teams;
+revoke all on public.hunt_round_results from anon, authenticated;
+grant select on public.hunt_round_results to service_role;
