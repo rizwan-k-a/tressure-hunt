@@ -375,9 +375,7 @@ function Challenge({ data, now, busy, send }) {
     <div className="puzzle"><div className="vault" aria-label="Sliding picture puzzle">{team.board.map((tile, i) => <button
       className={tile ? 'tile' : 'tile blank'} key={i} aria-label={tile ? `Tile ${tile}` : 'Empty slot'}
       style={tile ? { backgroundPosition: `${((tile - 1) % 3) * 50}% ${Math.floor((tile - 1) / 3) * 50}%` } : undefined}
-      disabled={busy || !slide(team.board, tile)} onClick={() => send('slide', tile)}>{tile ? <small>{tile}</small> : ' '}</button>)}</div>
-      <figure className="puzzle__target"><img src="/posters/puzzle/office-cast.jpg" alt="The finished picture: the Office cast behind Michael’s desk" width="1200" height="1200" />
-        <figcaption>The finished picture</figcaption></figure></div>
+      disabled={busy || !slide(team.board, tile)} onClick={() => send('slide', tile)}>{tile ? <small>{tile}</small> : ' '}</button>)}</div></div>
     <div className="controls"><span>{team.moves} {team.moves === 1 ? 'move' : 'moves'}</span><button disabled={busy || !team.moves} onClick={() => send('reset-board')}>Reset board</button></div>
     {heartClues}
   </>;
