@@ -125,9 +125,16 @@ export default function Hunt({ mode }) {
 
   const admin = Boolean(data?.teams);
   // Question Set 1 plays on the light paper theme, Set 2 on the dark one. The login picker previews it.
+  // The coordinator switches the console between the two themes; the choice is kept on this laptop.
   const [preview, setPreview] = useState('');
-  const theme = mode === 'team' ? (team ? team.set : preview) : '';
-  useEffect(() => { document.documentElement.classList.toggle('theme-light', theme === 'A'); }, [theme]);
+  const [staffLight, setStaffLight] = useState(false);
+  useEffect(() => { setStaffLight(localStorage.getItem('hunt-theme') === 'light'); }, []);
+  const toggleStaffTheme = () => setStaffLight(light => {
+    localStorage.setItem('hunt-theme', light ? 'dark' : 'light');
+    return !light;
+  });
+  const light = mode === 'team' ? (team ? team.set : preview) === 'A' : admin && staffLight;
+  useEffect(() => { document.documentElement.classList.toggle('theme-light', light); }, [light]);
   return <>
     <header className="top"><div className="wrap masthead">
       <a className="brand" href="/"><ColorBar /><span>The Sentence Hunt</span><span className="submark">Round {data?.round ?? 1}, Scranton office</span></a>
@@ -137,6 +144,8 @@ export default function Hunt({ mode }) {
         <a aria-current={mode === 'team' ? 'page' : undefined} href="/">Team portal</a>
         {admin && <a aria-current={mode === 'leaderboard' ? 'page' : undefined} href="/leaderboard">Leaderboard</a>}
         <a aria-current={mode === 'admin' ? 'page' : undefined} href="/admin">Coordinator</a>
+        {admin && mode !== 'team' && <button className="quiet" type="button" aria-pressed={staffLight} onClick={toggleStaffTheme}>
+          {staffLight ? 'Dark theme' : 'Light theme'}</button>}
         {(team || admin) && <button className="quiet" type="button" disabled={busy} onClick={() => send('logout')}>Sign out</button>}
       </nav>
     </div></header>
