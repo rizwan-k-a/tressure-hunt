@@ -263,6 +263,7 @@ function Team({ data, now, busy, send }) {
           <Scene variant={sceneFor(team.finishedAt ? 14 : team.stage)} className="stage-scene" />
         </div>
         {team.finishedAt ? <div className="finish"><strong>Sentence verified. Round {data.round} is closed for your desk.</strong>
+          <img className="finish__cast" src="/posters/puzzle/office-cast.jpg" alt="" width="1200" height="1200" />
           <p className="final-time">{clockTime}</p>
           <p>Your time, from clocking in to collecting all 13 words. The coordinator has the full leaderboard.</p></div>
           : ended ? <div className="finish"><strong>{team.status === 'timeout' ? 'Time is up. The 90 minutes are over.'
@@ -370,11 +371,13 @@ function Challenge({ data, now, busy, send }) {
     <p>Case file 12 is cleared. Call your coordinator over: they type the code here to open challenge 13. Your clock keeps running.</p>
   </Gate>;
   if (team.stage === 1) return <>
-    <p>Slide the tiles to rebuild the picture. The small number on each tile shows where it belongs, from 1 at the top left to 8, with the empty space at the bottom right.</p>
-    <div className="vault" aria-label="Sliding picture puzzle">{team.board.map((tile, i) => <button
+    <p>Slide the tiles to rebuild the Office cast picture. The small number on each tile shows where it belongs, from 1 at the top left to 8, with the empty space at the bottom right.</p>
+    <div className="puzzle"><div className="vault" aria-label="Sliding picture puzzle">{team.board.map((tile, i) => <button
       className={tile ? 'tile' : 'tile blank'} key={i} aria-label={tile ? `Tile ${tile}` : 'Empty slot'}
       style={tile ? { backgroundPosition: `${((tile - 1) % 3) * 50}% ${Math.floor((tile - 1) / 3) * 50}%` } : undefined}
       disabled={busy || !slide(team.board, tile)} onClick={() => send('slide', tile)}>{tile ? <small>{tile}</small> : ' '}</button>)}</div>
+      <figure className="puzzle__target"><img src="/posters/puzzle/office-cast.jpg" alt="The finished picture: the Office cast behind Michael’s desk" width="1200" height="1200" />
+        <figcaption>The finished picture</figcaption></figure></div>
     <div className="controls"><span>{team.moves} {team.moves === 1 ? 'move' : 'moves'}</span><button disabled={busy || !team.moves} onClick={() => send('reset-board')}>Reset board</button></div>
     {heartClues}
   </>;
