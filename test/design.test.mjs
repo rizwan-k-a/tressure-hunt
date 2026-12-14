@@ -24,6 +24,11 @@ test('palette defines the exact Swiss-80s tokens', () => {
   }
 });
 
+test('font stacks still resolve when the webfont variables are missing', () => {
+  const palette = read('app/design/palette.css');
+  for (const name of ['archivo', 'dm-sans', 'plex-mono']) assert.match(palette, new RegExp(`var\\(--font-${name}, [^)]+\\)`));
+});
+
 test('hex colours appear only in the palette', () => {
   for (const file of cssFiles('app').filter(file => !file.endsWith('palette.css'))) {
     const css = stripComments(read(file)).replace(/url\("[^"]*"\)/g, '');

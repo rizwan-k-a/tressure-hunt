@@ -21,9 +21,9 @@
   --radius: 0;
 
   /* Type: next/font variables first, then system fallbacks for offline LAN play */
-  --display: var(--font-archivo), "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --sans: var(--font-dm-sans), "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, Consolas, monospace;
+  --display: var(--font-archivo, "Helvetica Neue"), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --sans: var(--font-dm-sans, "Helvetica Neue"), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --mono: var(--font-plex-mono, ui-monospace), ui-monospace, SFMono-Regular, Consolas, monospace;
 
   /* Legacy aliases used by existing components. Point only at tokens above. */
   --white: var(--paper);
