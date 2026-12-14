@@ -86,7 +86,8 @@ test('two-team competition: free order 1-7, Wi-Fi unlocks 8-12, then the circuit
       assert.equal(question.reward, questions.A[stage].reward);
       const result = run(id, 'quiz', stage, question.answers[0]);
       assert.equal(result.status, 200, `${team.set}/${stage}: ${result.message}`);
-      assert.ok(result.message.includes(question.reward));
+      assert.equal(result.message.includes(question.reward), false, 'quiz words stay hidden');
+      assert.equal(publicGame(game, id, now).team.words.includes(question.reward), false);
     }
     assert.equal(run(id, 'open', team.stage, 8).status, 409, '8 to 12 stay shut until the Wi-Fi password');
     assert.equal(run(id, 'open', team.stage, 13).status, 409);
@@ -119,6 +120,8 @@ test('two-team competition: free order 1-7, Wi-Fi unlocks 8-12, then the circuit
     }
     assert.equal(rankings(game, now).find(row => row.id === id).completed, 12);
     assert.equal(team.stage, 13, 'the circuit opens after all twelve');
+    assert.deepEqual(publicGame(game, id, now).team.words.sort(), ['I', 'Sometimes'], 'only the anchor words show during play');
+    assert.deepEqual(publicGame(game, id, now).team.positions, { 1: 'Sometimes', 7: 'I', 13: null });
     if (team.set === 'B') {
       buyPuzzleClue(13);
       assert.equal(team.hearts, 0);
@@ -133,6 +136,8 @@ test('two-team competition: free order 1-7, Wi-Fi unlocks 8-12, then the circuit
     now += 60000;
     assert.equal(elapsed(team, now), frozen, 'the clock stops once all clues are done');
     assert.deepEqual([...team.words].sort(), [...sentence].sort());
+    assert.deepEqual([...publicGame(game, id, now).team.words].sort(), [...sentence].sort(), 'all 13 words appear for the sentence');
+    assert.deepEqual(publicGame(game, id, now).team.positions, { 1: 'Sometimes', 7: 'I', 13: 'going.' });
     const wrong = [...sentence];
     [wrong[1], wrong[2]] = [wrong[2], wrong[1]];
     assert.equal(run(id, 'sentence', 14, wrong).status, 400);

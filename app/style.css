@@ -157,6 +157,10 @@ summary { cursor: pointer; font-weight: 700; }
 .network-map li { border: var(--hairline); padding: .5rem; overflow-wrap: anywhere; }
 .network-map strong { display: block; font: 600 .72rem var(--mono); }
 .word-bank { display: flex; gap: .5rem; flex-wrap: wrap; margin-block: .6rem; }
+.anchors { display: grid; gap: .5rem; margin: .6rem 0; }
+.anchors div { display: flex; justify-content: space-between; align-items: center; gap: .6rem; border-bottom: var(--hairline); padding-bottom: .4rem; }
+.anchors dt { font: 600 .8rem var(--mono); }
+.anchors dd { margin: 0; }
 .word { display: inline-block; background: var(--ochre); border: var(--rule); padding: .3rem .6rem; font: 600 .9rem var(--mono); box-shadow: 2px 2px 0 var(--ink); }
 .word[draggable=true] { cursor: grab; }
 .word[aria-pressed=true], .sentence button[aria-pressed=true] { outline: 3px solid var(--cobalt); outline-offset: 2px; }

@@ -11,14 +11,14 @@ const stages = ['Picture puzzle', 'Case File 02', 'Case File 03', 'Case File 04'
 const num = n => String(n).padStart(2, '0');
 const time = ms => `${Math.floor(ms / 60000)}m ${Math.floor(ms / 1000) % 60}s`;
 const rules = [
-  'You have 90 minutes. Your clock starts when you clock in and stops when all 13 words are collected.',
+  'You have 90 minutes. Your clock starts when you clock in and stops when all 13 challenges are done.',
   'You start with 3 hearts. A heart opens a clue straight away (2 clues per challenge).',
   'Out of hearts? You can still ask for a clue. It opens after 30 s, then 1 min, 1 min 30 s, and 2 min each time after that.',
   'A wrong answer locks you out for 30 s, rising to 2 min. No skipping.',
   'Challenges 1 to 7 are open in any order. Tap a number above to switch.',
   'Challenge 7: find the key and type it in. That opens challenges 8 to 12, in any order.',
   'Finish all 12 to open challenge 13, the logic-gate circuit. Light every bulb to open the final sentence.',
-  'When all 13 words are in, put them in order. Words 1, 7 and 13 are already in place.'
+  'Challenges 1, 7 and 13 reveal the words for positions 1, 7 and 13. The rest only show as answered; all 13 words appear together for the final sentence.'
 ];
 const clockOf = (team, now) => Math.min(team.stoppedAt ?? now, team.deadline) - team.startedAt;
 const timecode = ms => [3600000, 60000, 1000].map((unit, i) => String(Math.floor(Math.max(0, ms) / unit) % (i ? 60 : 100)).padStart(2, '0')).join(':');
@@ -277,7 +277,7 @@ function Team({ data, now, busy, send }) {
           : ended ? <div className="finish"><strong>{team.status === 'timeout' ? 'Time is up. The 90 minutes are over.'
             : team.cancelledBy ? 'The coordinator stopped this desk.' : 'Your team withdrew.'}</strong>
             <p className="final-time">{clockTime}</p>
-            <p>You collected {team.words.length} of 13 words. Thanks for playing Round {data.round}.</p></div>
+            <p>You answered {team.answered} of 13 challenges. Thanks for playing Round {data.round}.</p></div>
           : <>
             {team.cluesDoneAt && <p className="notice"><strong>Clock stopped at {clockTime}.</strong> All 13 words collected. Put the sentence in order to finish the round.</p>}
             <Challenge key={team.stage} data={data} now={now} busy={busy} send={send} />
@@ -285,8 +285,11 @@ function Team({ data, now, busy, send }) {
       </section>
       <aside className="rail">
         <section className="panel"><h2>Word locker</h2>
-          <div className="word-bank">{team.words.map(word => <span key={word} className="word">{word}</span>)}</div>
-          {!team.words.length && <p className="muted">No words recovered yet.</p>}
+          {team.cluesDoneAt ? <div className="word-bank">{team.words.map(word => <span key={word} className="word">{word}</span>)}</div>
+            : <dl className="anchors">{[1, 7, 13].map(position => <div key={position}>
+              <dt>Position {position} word</dt>
+              <dd>{team.positions[position] ? <span className="word">{team.positions[position]}</span> : <span className="muted">Not yet</span>}</dd></div>)}</dl>}
+          <p className="muted">{team.answered} of 13 challenges answered. The other words appear together for the final sentence.</p>
         </section>
         <Rules stage={team.stage} />
         {!team.finishedAt && !ended && <Withdraw busy={busy} send={send} />}
