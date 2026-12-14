@@ -25,17 +25,17 @@ body::after {
 main { flex: 1; width: 100%; padding-bottom: 3rem; }
 a { color: inherit; }
 button, input, select { font: inherit; color: var(--ink); border-radius: 0; }
-input, select { width: 100%; padding: .6rem; border: var(--rule); background: var(--paper); }
+input, select { width: 100%; padding: .6rem; border: var(--rule); background: var(--raised); }
 button {
   padding: .5rem .8rem;
   border: var(--rule);
-  background: var(--paper);
+  background: var(--raised);
   box-shadow: var(--shadow-hard);
   font-weight: 700;
   cursor: pointer;
   transition: transform .08s, box-shadow .08s;
 }
-button:hover:enabled { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--ink); background: var(--newsprint); }
+button:hover:enabled { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--ink); background: var(--overlay); }
 button:active:enabled { transform: translate(4px, 4px); box-shadow: none; }
 button:disabled, input:disabled, select:disabled { opacity: .5; cursor: not-allowed; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--ochre); outline-offset: 3px; }
@@ -230,7 +230,7 @@ legend { font: 800 .95rem var(--display); padding-inline: .3rem; }
 .option { display: flex; gap: .8rem; align-items: baseline; text-align: left; padding: .8rem 1rem; background: var(--paper); }
 .option strong { font: 600 1rem var(--mono); color: var(--cobalt); }
 .option:hover:enabled { background: var(--newsprint); }
-.chart { margin: .8rem 0; padding: 1rem 1rem .6rem; border: var(--rule); background: var(--paper); }
+.chart { margin: .8rem 0; padding: 1rem 1rem .6rem; border: var(--rule); background: var(--raised); }
 .chart__bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; align-items: end; height: 11rem; border-bottom: var(--rule); }
 .chart__bar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: .3rem; font: 500 .85rem var(--sans); }
 .chart__bar i { display: block; width: 70%; background: var(--ochre); border: var(--rule); }
@@ -252,7 +252,7 @@ legend { font: 800 .95rem var(--display); padding-inline: .3rem; }
 .finish__cast { max-width: 18rem; margin: 1rem 0; border: var(--rule); box-shadow: 6px 6px 0 var(--ochre); }
 
 /* English passage questions */
-.passage { margin: 1rem 0; padding: .9rem 1.1rem; border-left: 6px solid var(--cobalt); background: var(--paper); font-size: 1.1rem; line-height: 1.6; }
+.passage { margin: 1rem 0; padding: .9rem 1.1rem; border-left: 6px solid var(--cobalt); background: var(--raised); font-size: 1.1rem; line-height: 1.6; }
 
 /* Progress under the challenge strip */
 .progress { display: grid; gap: .45rem; margin-block: 0 1.6rem; }
@@ -271,37 +271,37 @@ legend { font: 800 .95rem var(--display); padding-inline: .3rem; }
 /* Empty states: what goes here, why it is empty, one way forward */
 .empty { display: grid; gap: .8rem; justify-items: start; padding: 1.2rem 0 .4rem; }
 .empty p { margin: 0; max-width: 46ch; }
-.button-link { display: inline-block; padding: .6rem .9rem; border: var(--rule); background: var(--paper); color: var(--ink); font-weight: 700; text-decoration: none; }
-.button-link:hover { background: var(--newsprint); }
+.button-link { display: inline-block; padding: .6rem .9rem; border: var(--rule); background: var(--raised); color: var(--ink); font-weight: 700; text-decoration: none; }
+.button-link:hover { background: var(--overlay); }
 
 /* Secondary action: outlined, no hard shadow */
 .ghost { background: transparent; box-shadow: none; border-width: 1px; }
-.ghost:hover:enabled { box-shadow: none; transform: none; background: var(--newsprint); }
+.ghost:hover:enabled { box-shadow: none; transform: none; background: var(--overlay); }
 
 @media (prefers-reduced-motion: reduce) { .progress__bar i { transition: none; } }
 
 /* Final circuit diagram */
-.circuit-diagram { display: block; width: 100%; max-width: 44rem; margin: 1rem 0; background: var(--card-2); border: var(--rule); box-shadow: var(--shadow-hard); }
+.circuit-diagram { display: block; width: 100%; max-width: 44rem; margin: 1rem 0; background: var(--raised); border: var(--rule); box-shadow: var(--shadow-hard); }
 .circuit-diagram text { fill: var(--ink); font: 600 13px var(--sans); }
 .circuit-diagram .gate-id { fill: var(--fog); font-size: 11px; }
 .circuit-diagram .wire { fill: none; stroke: var(--steel); stroke-width: 2; }
-.circuit-diagram .pin { fill: var(--card); stroke: var(--ink); stroke-width: 2; }
-.circuit-diagram .gate-box { fill: var(--card); stroke: var(--edge); stroke-width: 2; }
+.circuit-diagram .pin { fill: var(--overlay); stroke: var(--ink); stroke-width: 2; }
+.circuit-diagram .gate-box { fill: var(--overlay); stroke: var(--edge); stroke-width: 2; }
 .circuit-diagram .gate-box.set { stroke: var(--cobalt); }
-.circuit-diagram .bulb circle { fill: var(--card); stroke: var(--fog); stroke-width: 2; }
+.circuit-diagram .bulb circle { fill: var(--overlay); stroke: var(--fog); stroke-width: 2; }
 .circuit-diagram .bulb rect { fill: var(--fog); }
 .circuit-diagram .bulb.on circle { fill: var(--ochre); stroke: var(--ochre); }
 .circuit-diagram .bulb.on rect { fill: var(--ochre); }
 
 /* Numbered options: the right option's number points to a word in the passage */
 .numbered-options { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: .5rem; }
-.numbered-options li { display: grid; grid-template-columns: 2rem 1fr auto; align-items: center; gap: .6rem; padding: .6rem .8rem; background: var(--card-2); border: var(--hairline); }
+.numbered-options li { display: grid; grid-template-columns: 2rem 1fr auto; align-items: center; gap: .6rem; padding: .6rem .8rem; background: var(--raised); border: var(--hairline); }
 .option-number { min-width: 2.2rem; text-align: center; padding: .2rem .4rem; background: var(--ochre); color: var(--raw-ink); font: 700 1rem var(--mono); }
 
 /* Set picker on the clock-in form: two big choices that preview the paper theme. */
 .set-picker { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: 0; }
 .set-picker legend { font-weight: 600; padding: 0 .3rem; }
-.set-picker label { position: relative; display: grid; gap: .1rem; padding: .7rem .8rem; border: var(--rule); background: var(--card-2); cursor: pointer; }
+.set-picker label { position: relative; display: grid; gap: .1rem; padding: .7rem .8rem; border: var(--rule); background: var(--raised); cursor: pointer; }
 .set-picker label.picked { background: var(--cobalt); color: var(--on-fill); box-shadow: 4px 4px 0 var(--navy); }
 .set-picker input { position: absolute; opacity: 0; pointer-events: none; }
 .set-picker label:focus-within { outline: 3px solid var(--ochre); outline-offset: 2px; }

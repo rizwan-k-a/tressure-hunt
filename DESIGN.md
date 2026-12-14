@@ -89,3 +89,5 @@ Also:
 ## 6. Cutouts
 
 Drop transparent PNGs of your own (or licensed) figures into `public/posters/<stage>/`, then set `src` in `app/design/posters.js`. Until then stages render with geometry alone. The reference posters and stills in `docs/design-reference/` are third-party copyrighted works for design reference only: never move them into `public/` or ship them in the UI.
+
+**Elevation in dark mode (Set 2).** What is in front is lighter, as if closer to the light: page `--canvas` (darkest) < cards `--card` < raised pieces on a card (inputs, buttons, passages, notices, charts) `--raised` < top pieces and pop-ups `--overlay` (lightest). The Set 1 light theme keeps paper surfaces with hard shadows.

@@ -17,7 +17,8 @@
   /* NeoPOP dark stage: the poster colours on a black canvas (see DESIGN.md) */
   --canvas: #141513;     /* Pop Black: page background */
   --card: #1F201D;       /* Card block */
-  --card-2: #292A26;     /* Raised surface: notices, table heads, rules */
+  --card-2: #292A26;     /* Raised surface: notices, inputs, table heads, rules */
+  --card-3: #34352F;     /* Top surface: pop-ups and pieces sitting on raised blocks */
   --edge: #3D3E3A;       /* Block edges */
   --fog: #ABA89C;        /* Muted text on dark */
   --pop-shadow: #000000; /* Hard, unblurred block shadow */
@@ -59,8 +60,11 @@
   --red: var(--coral);
 }
 
-/* Dark-first: the app body swaps the light roles. Paper becomes the card, ink becomes the light text and lines. */
+/* Dark-first: the app body swaps the light roles. Paper becomes the card, ink becomes the light text and lines.
+   Elevation gets lighter as it rises (closer to the light): canvas < card < raised < overlay. */
 body {
+  --raised: var(--card-2);
+  --overlay: var(--card-3);
   --paper: var(--card);
   --newsprint: var(--card-2);
   --ink: var(--raw-paper);
@@ -99,5 +103,7 @@ body {
 }
 .theme-light body {
   --ink: var(--raw-ink);
+  --raised: var(--light-card);
+  --overlay: var(--light-card);
   --shadow-hard: 4px 4px 0 var(--pop-shadow);
 }
