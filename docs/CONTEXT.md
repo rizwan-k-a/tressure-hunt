@@ -96,7 +96,15 @@ Stored in `docs/design-reference/` (and a copy in the project's private files):
 | `photo-02-rooftop.jpg` | Source still for ref-04/05 | Cutout source |
 | `photo-03-megaphone.jpg` | Source still for the megaphone figure | Cutout source |
 
-## 7. Next steps
+## 7. Round 1 requirements (from Rizu, 14 Dec)
+
+- This event is **Round 1**.
+- Login: 16 fixed Office-character usernames, no passwords, no sign-up.
+- The coordinator password is needed only at challenge 12, typed on the team's laptop. This replaces the checkpoint approval and the PIN flow.
+- Each team's timer and leaderboard entry starts at its first login. The timer stops once all clues are done.
+- The full spec and a paste-ready prompt for GitHub Copilot are in `docs/COPILOT_PROMPT.md`.
+
+## 8. Next steps
 
 1. Rizu: set the `HUNT_*` variables, apply the schema, then redeploy `main` (section 4.1–4.2).
 2. Build the design system on branch `claude/project-thread-yy197i`, plan in `docs/superpowers/plans/2026-12-14-swiss-80s-design-system.md`.
