@@ -28,6 +28,8 @@
   --raw-ink: var(--ink);
   --raw-slate: var(--slate);
   --on-fill: var(--paper);
+  --on-canvas: var(--paper); /* Headline text straight on the page background */
+  --light-card: #FBF9F2;     /* Set 1 light theme: card block on the paper canvas */
 
   /* Structure */
   --rule: 2px solid var(--ink);
@@ -81,4 +83,21 @@ body {
   --rule: 2px solid var(--raw-ink);
   --hairline: 1px solid var(--raw-ink);
   --shadow-hard: 4px 4px 0 var(--raw-ink);
+}
+
+/* Question Set 1 plays on the light paper theme: the original poster roles on an archival-paper canvas.
+   The <html> element gets .theme-light; Set 2 keeps the dark stage above. */
+.theme-light {
+  color-scheme: light;
+  --canvas: var(--raw-paper);
+  --card: var(--light-card);
+  --card-2: var(--raw-newsprint);
+  --edge: var(--raw-ink);
+  --fog: var(--raw-slate);
+  --pop-shadow: var(--raw-ink);
+  --on-canvas: var(--raw-ink);
+}
+.theme-light body {
+  --ink: var(--raw-ink);
+  --shadow-hard: 4px 4px 0 var(--pop-shadow);
 }

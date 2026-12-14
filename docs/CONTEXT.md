@@ -143,6 +143,8 @@ Open questions for Rizu: should the clock stop on the correct sentence instead? 
 ## Round 1 flow (Dec 14 revision)
 
 - Challenges 1 to 7 are open in any order; the stage map in the team view switches between them.
-- Challenge 7 is answered by typing the key from the QR code at the department entrance (the 7th word of the sentence; Vercel env `HUNT_GATE7_PASSWORD`, never in the repo). It opens 8 to 12, in any order.
+- Challenge 7 sends Set 1 to the quadrangle and Set 2 to the third floor. The QR there gives a number; its digit sum is the position of the key word in that set's passage on screen (the 7th word of the sentence; checked against Vercel env `HUNT_GATE7_PASSWORD`). It opens 8 to 12, in any order.
 - Challenge 13 (logic-gate circuit) opens only after 1 to 12 are all done; the sentence opens after 13.
-- No coordinator codes during play. The coordinator only picks each team's question set (Set 1 or Set 2) in `/admin` after the team clocks in; the choice locks once the team answers a sheet question.
+- No coordinator codes during play. Teams pick Set 1 or Set 2 on the clock-in form (the venue tells them which); it can't change afterwards. The coordinator can correct a wrong pick in `/admin` until the team answers a sheet question.
+- Set 1 plays on a light paper theme, Set 2 on the dark theme (whole page, circuit included).
+- Circuit clues each give one gate's answer (8 clues).
