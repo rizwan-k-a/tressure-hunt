@@ -165,10 +165,16 @@ test('both sheets have 10 class-10 questions, 5 easy and 5 hard, each with two c
       assert.ok(isCorrect(question, question.answers[0]), `${set}: ${question.prompt}`);
       assert.ok(isCorrect(question, ` ${question.answers[0].toUpperCase()} `), 'case and spaces are ignored');
       assert.equal(isCorrect(question, 'definitely wrong'), false);
-      if (question.options) assert.ok(question.options.some(option => isCorrect(question, option.text)));
+      if (question.options && question.type !== 'checkbox') assert.ok(question.options.some(option => isCorrect(question, option.text)));
+      if (question.type === 'checkbox') {
+        assert.ok(isCorrect(question, 'C+A'), 'tick order does not matter');
+        assert.equal(isCorrect(question, 'A'), false, 'every correct box must be ticked');
+        assert.equal(isCorrect(question, 'A+B+C'), false, 'no wrong boxes');
+      }
     }
     const categories = sheet.map(question => question.category.split(' ')[0]);
     for (const kind of ['Technical', 'Maths', 'Commerce', 'Games']) assert.equal(categories.filter(c => c === kind).length, 2, `${set} ${kind}`);
+    assert.deepEqual(sheet.filter(question => question.category === 'Technical English').map(question => question.type), ['select', 'checkbox']);
   }
   assert.ok(isCorrect(questions.A[10], '46,000'), 'thousands separators are fine');
 });

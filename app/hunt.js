@@ -329,6 +329,30 @@ function Gate({ title, children, label, button, team, now, busy, send }) {
   </>;
 }
 
+function SelectAnswer({ options, disabled, send }) {
+  const [value, setValue] = useState('');
+  return <form className="answer" onSubmit={event => { event.preventDefault(); send('quiz', value); }}>
+    <label>Choose one<select value={value} disabled={disabled} required onChange={event => setValue(event.target.value)}>
+      <option value="" disabled>Pick an answer</option>
+      {options.map(option => <option key={option.key} value={option.key}>{option.text}</option>)}
+    </select></label>
+    <button className="primary" disabled={disabled || !value}>Submit answer</button>
+  </form>;
+}
+
+function TickAnswer({ options, disabled, send }) {
+  const [picked, setPicked] = useState([]);
+  const toggle = key => setPicked(previous => previous.includes(key) ? previous.filter(item => item !== key) : [...previous, key]);
+  return <form className="answer" onSubmit={event => { event.preventDefault(); send('quiz', [...picked].sort().join('+')); }}>
+    <fieldset className="ticks"><legend>Tick every correct one (at least one)</legend>
+      {options.map(option => <label key={option.key} className="tick">
+        <input type="checkbox" checked={picked.includes(option.key)} disabled={disabled} onChange={() => toggle(option.key)} />
+        <span>{option.text}</span></label>)}
+    </fieldset>
+    <button className="primary" disabled={disabled || !picked.length}>Submit {picked.length ? `${picked.length} ticked` : 'answer'}</button>
+  </form>;
+}
+
 function Chart({ chart }) {
   const max = Math.max(...chart.bars.map(([, value]) => value));
   return <figure className="chart" aria-label={`Bar chart in ${chart.unit}`}>
@@ -363,7 +387,9 @@ function Challenge({ data, now, busy, send }) {
       {question.chart && <Chart chart={question.chart} />}
       {heartClues}
       {seconds > 0 && <p className="notice error">Locked: {seconds} s left</p>}
-      {question.options ? <div className="options" role="group" aria-label="Choose an answer">{question.options.map(option =>
+      {question.type === 'select' ? <SelectAnswer options={question.options} disabled={locked} send={send} />
+        : question.type === 'checkbox' ? <TickAnswer options={question.options} disabled={locked} send={send} />
+        : question.options ? <div className="options" role="group" aria-label="Choose an answer">{question.options.map(option =>
         <button key={option.key} className="option" disabled={locked} onClick={() => send('quiz', option.key)}>
           <strong>{option.key}</strong> {option.text}</button>)}</div>
         : <Entry label="Your answer" disabled={locked} submit={value => send('quiz', value)}>Submit answer</Entry>}
