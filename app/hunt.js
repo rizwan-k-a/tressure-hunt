@@ -6,7 +6,7 @@ import { ColorBar, Landscape, Poster, Scene, sceneFor } from './design/geometry'
 import { setLabel } from '../lib/roster.mjs';
 
 const stages = ['Picture puzzle', 'Case File 02', 'Case File 03', 'Case File 04', 'Case File 05', 'Case File 06',
-  'Quadrangle Wi-Fi hunt', 'Case File 08', 'Case File 09', 'Case File 10', 'Case File 11',
+  'The key', 'Case File 08', 'Case File 09', 'Case File 10', 'Case File 11',
   'Case File 12', 'Final Circuit'];
 const num = n => String(n).padStart(2, '0');
 const time = ms => `${Math.floor(ms / 60000)}m ${Math.floor(ms / 1000) % 60}s`;
@@ -16,7 +16,7 @@ const rules = [
   'Out of hearts? You can still ask for a clue. It opens after 30 s, then 1 min, 1 min 30 s, and 2 min each time after that.',
   'A wrong answer locks you out for 30 s, rising to 2 min. No skipping.',
   'Challenges 1 to 7 are open in any order. Tap a number above to switch.',
-  'Challenge 7: find the Wi-Fi QR code in the quadrangle and type its password. That opens challenges 8 to 12, in any order.',
+  'Challenge 7: find the key and type it in. That opens challenges 8 to 12, in any order.',
   'Finish all 12 to open challenge 13, the logic-gate circuit. Light every bulb to open the final sentence.',
   'When all 13 words are in, put them in order. Words 1, 7 and 13 are already in place.'
 ];
@@ -394,12 +394,12 @@ function Challenge({ data, now, busy, send }) {
   if (team.stage === 7) {
     const seconds = Math.max(0, Math.ceil((team.until - now) / 1000));
     return <>
-      <h3>Head to the quadrangle</h3>
+      <h3>Find the key</h3>
       <Landscape className="gate-art" />
-      <p className="prompt">A Wi-Fi QR code is hidden in the quadrangle. Scan it, find the network’s password and type it here. It opens case files 08 to 12.</p>
+      <p className="prompt">The key is located at the department entrance, in the form of a QR. Find it and type the key here. It opens case files 08 to 12.</p>
       {heartClues}
       {seconds > 0 && <p className="notice error">Locked: {seconds} s left</p>}
-      <Entry label="Wi-Fi password" disabled={busy || seconds > 0} submit={value => send('wifi', value)}>Unlock case files 08 to 12</Entry>
+      <Entry label="The key" disabled={busy || seconds > 0} submit={value => send('wifi', value)}>Unlock case files 08 to 12</Entry>
     </>;
   }
   if (!question && team.stage >= 2 && team.stage <= 12) return <p className="notice">Waiting for the coordinator to choose your question set. Meanwhile, pick another open challenge above.</p>;
