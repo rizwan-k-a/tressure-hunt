@@ -1,18 +1,14 @@
 # The Sentence Hunt
 
-A team treasure-hunt game. Teams complete 13 challenges; each one unlocks a word chit. Together the words form the hidden sentence:
-
-> **"Sometimes I'll start a sentence and I don't even know where it's going."**
-
-Full coordinator guide (A4, 1 cm margins): [Word](Sentence_Hunt_Game_Plan.docx) · [PDF](Sentence_Hunt_Game_Plan.pdf)
+A team treasure-hunt game. Teams complete 13 challenges to collect the words for a hidden sentence. The README shows only numbered word slots; the game reveals each word when the team clears its challenge.
 
 ## In short
 
 - **What is it?** A team race to find a hidden sentence, one word at a time.
 - **How do we get words?** 13 challenges: 3 mini-games and 10 quiz questions (Technical, English, Aptitude, Logical, AI). Each one you finish gives you one word chit.
-- **What are hearts?** Each team gets 3 hearts. A heart buys one clue, but only at Challenges 3, 6, 9 and 12. Pick any 3 of those 4.
+- **What are hearts?** Each team gets 3 hearts. A heart buys a clue in any of the 13 challenges, including the mini-games.
 - **Does a clue give the answer?** No. It only points you in the right direction.
-- **Wrong answer?** Wait 30 seconds and try again. No skipping.
+- **Wrong quiz answer?** Wait 30 seconds after the first miss. Repeated misses increase the wait, up to 120 seconds. No skipping.
 - **How do we win?** Arrange all 13 words and submit the sentence. First correct team wins. A wrong sentence means a bottle flip before resubmitting, unless you spend a leftover heart to skip it.
 
 ## Design kit
@@ -21,38 +17,28 @@ Reuse `app/design/palette.css` for the shared colours and Helvetica-style type, 
 
 ## Challenge map
 
-| Challenge | Type | Word | Heart checkpoint |
-|---|---|---|---|
-| 1 | Mini-game | Sometimes | |
-| 2 | Question (RQ1) | I'll | |
-| 3 | Question (RQ2) | start | ♥ 1 |
-| 4 | Question (RQ3) | a | |
-| 5 | Question (RQ4) | sentence | |
-| 6 | Question (RQ5) | and | ♥ 2 |
-| 7 | Mini-game | I | |
-| 8 | Question (RQ6) | don't | |
-| 9 | Question (RQ7) | even | ♥ 3 |
-| 10 | Question (RQ8) | know | |
-| 11 | Question (RQ9) | where | |
-| 12 | Question (RQ10) | it's | ♥ 4 |
-| 13 | Mini-game | going. | |
+| Challenge | Type | Hidden reward |
+|---|---|---|
+| 1 | Sliding vault | Word 1 |
+| 2 | Question (RQ1) | Word 2 |
+| 3 | Question (RQ2) | Word 3 |
+| 4 | Question (RQ3) | Word 4 |
+| 5 | Question (RQ4) | Word 5 |
+| 6 | Question (RQ5) | Word 6 |
+| 7 | Network puzzle | Word 7 |
+| 8 | Question (RQ6) | Word 8 |
+| 9 | Question (RQ7) | Word 9 |
+| 10 | Question (RQ8) | Word 10 |
+| 11 | Question (RQ9) | Word 11 |
+| 12 | Question (RQ10) | Word 12 |
+| 13 | Logic circuit | Word 13 |
 
 ## Heart rules
 
 1. Every team starts with 3 hearts. Hearts cannot be recovered or transferred.
-2. Hearts can be used only at Challenges 3, 6, 9 and 12, at most one per checkpoint.
-3. Spending a heart gives a coordinator clue. If the team then gives two more wrong answers, a final answer-direction clue follows at no extra cost.
-4. A heart never gives the word, its position, or skips a mini-game. Only a correct answer unlocks a chit.
-5. Leftover heart: if the final sentence is wrong, a team may spend one heart instead of doing the bottle flip.
-6. With no hearts left, no more clues; the team must do the bottle flip after a wrong sentence.
-
-## Mini-games (mandatory, no hearts)
-
-| Challenge | Mini-game | Rule |
-|---|---|---|
-| 1 | Cup Pyramid | Build a 10-cup pyramid in 60 seconds |
-| 7 | Silent Line-up | Line up by birthday without speaking |
-| 13 | Paper Ball Toss | Land 3 paper balls in a bin from 2 m |
+2. Spend one heart to reveal the next clue in any active challenge, up to two clues per challenge. Quiz mistakes can also unlock clues for free.
+3. Clues never reveal the hidden word or skip a challenge. Coordinator approvals still apply.
+4. After a wrong final sentence, spend a leftover heart to skip the bottle flip or have the coordinator verify the flip before retrying.
 
 ## Winning
 

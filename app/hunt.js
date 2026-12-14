@@ -225,8 +225,17 @@ function Entry({ label, type, disabled, submit, children }) {
   </form>;
 }
 
+function HeartClues({ clues, hearts, busy, send }) {
+  return <>
+    {clues.map((clue, i) => <p className="notice" key={clue}><strong>Clue {i + 1}:</strong> {clue}</p>)}
+    <button disabled={busy || hearts < 1 || clues.length >= 2} onClick={() => send('heart')}>Spend 1 heart for a clue</button>
+  </>;
+}
+
 function Challenge({ data, now, busy, send }) {
   const { team, question } = data;
+  const clues = question?.clues ?? data.puzzleClues;
+  const heartClues = clues && <HeartClues clues={clues} hearts={team.hearts} busy={busy} send={send} />;
   if (team.approval) return <>
     <h3>Awaiting coordinator verification</h3>
     <p>{team.approval === 'midpoint' ? 'Your network key passed. The coordinator will approve this checkpoint remotely.' :
@@ -239,6 +248,7 @@ function Challenge({ data, now, busy, send }) {
       className={tile ? 'tile' : 'tile blank'} key={i} aria-label={tile ? `Tile ${tile}` : 'Empty slot'}
       disabled={busy || !slide(team.board, tile)} onClick={() => send('slide', tile)}>{tile || ' '}</button>)}</div>
     <div className="controls"><span>{team.moves} {team.moves === 1 ? 'move' : 'moves'}</span><button disabled={busy || !team.moves} onClick={() => send('reset-board')}>Reset board</button></div>
+    {heartClues}
   </>;
   if (question) {
     const seconds = Math.max(0, Math.ceil((team.until - now) / 1000));
@@ -249,8 +259,7 @@ function Challenge({ data, now, busy, send }) {
         <p>Submit the numerical answer only. The system repeatedly adds its digits until one digit remains and looks up that 1-based position. Space-separated tokens are single words; attached punctuation and internal apostrophes or hyphens do not split words.</p>
         <ol className="passage">{question.passage.map(word => <li key={word}>{word}</li>)}</ol>
       </details>
-      {question.clues.map((clue, i) => <p className="notice" key={clue}><strong>Clue {i + 1}:</strong> {clue}</p>)}
-      <button disabled={busy || team.hearts < 1 || question.clues.length === 2} onClick={() => send('heart')}>Spend 1 heart for a clue</button>
+      {heartClues}
       {seconds > 0 && <p className="notice error">Lockout: {seconds}s remaining</p>}
       <Entry label="Numerical answer" type="numeric" disabled={busy || seconds > 0} submit={value => send('quiz', value)}>Submit answer</Entry>
     </>;
@@ -262,11 +271,15 @@ function Challenge({ data, now, busy, send }) {
       <ol className="network-map">{networkNodes.map(({ room }, i) => <li key={room} className={i === index ? 'current' : ''}>
         <span>{room}</span><strong>{team.fragments[i] || (i === index ? 'ONLINE' : 'LOCKED')}</strong></li>)}</ol>
       <p className="prompt">{networkNodes[index]?.clue || 'All fragments recovered. Enter the combined key.'}</p>
+      {heartClues}
       <Entry key={index} label={index < networkNodes.length ? 'Terminal code' : 'Combined access key'} disabled={busy}
         submit={value => send(index < networkNodes.length ? 'node' : 'network', value)}>Verify key</Entry>
     </>;
   }
-  if (team.stage === 13) return <Circuit rows={data.circuit} busy={busy} send={send} />;
+  if (team.stage === 13) return <>
+    {heartClues}
+    <Circuit rows={data.circuit} busy={busy} send={send} />
+  </>;
   return <Sentence team={team} anchorSlots={data.anchors} busy={busy} send={send} />;
 }
 
