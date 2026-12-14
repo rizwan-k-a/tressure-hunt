@@ -13,7 +13,7 @@ A team treasure-hunt game. Teams complete 13 challenges to collect the words for
 
 ## Design kit
 
-Reuse `app/design/palette.css` for the shared colours and Helvetica-style type, and `app/design/geometry.js` and `geometry.css` for the original geometric scenes, colour bars and poster frames. The earlier SVG illustrations remain in `public/art/`.
+The Swiss-80s Office Sitcom design system is specified in [`DESIGN.md`](DESIGN.md). Tokens live in `app/design/palette.css`, CSS stages A–D in `app/design/stages.css`, and the `Stage`, `Scene`, `Poster` and `ColorBar` components in `app/design/geometry.js`. Drop cutout PNGs into `public/posters/<stage>/` and enable them in `app/design/posters.js`. `npm test` includes design guardrails (`test/design.test.mjs`). Project context and known issues: [`docs/CONTEXT.md`](docs/CONTEXT.md).
 
 ## Challenge map
 

@@ -9,6 +9,7 @@ const stages = ['Office Vault', 'Case File 02', 'Case File 03', 'Case File 04', 
   'Case File 12', 'Final Circuit'];
 const num = n => String(n).padStart(2, '0');
 const time = ms => `${Math.floor(ms / 60000)}m ${Math.floor(ms / 1000) % 60}s`;
+const timecode = ms => [3600000, 60000, 1000].map((unit, i) => String(Math.floor(Math.max(0, ms) / unit) % (i ? 60 : 100)).padStart(2, '0')).join(':');
 const tag = (text, tone = '') => <span className={`tag ${tone}`}>{text}</span>;
 
 function commandId() {
@@ -111,8 +112,9 @@ export default function Hunt({ mode }) {
 
   return <>
     <header className="top"><div className="wrap masthead">
-      <a className="brand" href="/"><span className="seal" aria-hidden="true">✦</span><span>SCRANTON<span className="submark">OFFICE INTRANET</span></span></a>
+      <a className="brand" href="/"><ColorBar /><span>The Sentence Hunt</span><span className="submark">SCRANTON OFFICE INTRANET</span></a>
       <nav aria-label="Main navigation">
+        {data?.startedAt != null && <span className="rec" role="timer" aria-label="Event elapsed time"><i aria-hidden="true" />REC {timecode(now - data.startedAt)}</span>}
         <a aria-current={mode === 'team' ? 'page' : undefined} href="/">Team portal</a>
         <a aria-current={mode === 'leaderboard' ? 'page' : undefined} href="/leaderboard">Standings</a>
         <a aria-current={mode === 'admin' ? 'page' : undefined} href="/admin">Coordinator</a>
@@ -133,7 +135,14 @@ export default function Hunt({ mode }) {
         : mode === 'admin' && team ? <p className="notice">Sign out of your team before opening the coordinator console.</p>
         : <Login mode={mode} busy={busy} send={send} />)}
     </main>
-    <footer className="wrap footer"><span>SCRANTON OFFICE INTRANET</span><span>INTERNAL USE · GOLDEN TICKET DIVISION</span></footer>
+    <footer className="footer"><div className="wrap">
+      <dl className="credits">
+        <div><dt>Created by</dt><dd>Golden Ticket Division</dd><dd>Scranton Office Intranet</dd></div>
+        <div><dt>Starring</dt><dd>Every team on the floor</dd><dd>One coordinator</dd></div>
+        <div><dt>Format</dt><dd>13 case files</dd><dd>3 hearts · 1 sentence</dd></div>
+      </dl>
+      <span className="timecode" aria-hidden="true">/13</span>
+    </div></footer>
   </>;
 }
 
@@ -144,7 +153,7 @@ function Login({ mode, busy, send }) {
       <p className="lede">The office vault is locked. Follow the case files, recover the missing words, and be first to claim the golden ticket.</p>
       <div className="ticket"><span>★ &nbsp; GOLDEN TICKET</span><span>ADMIT ONE TEAM / 013</span></div>
       <div className="stats"><span><strong>13</strong> challenges</span><span><strong>2</strong> case tracks</span><span><strong>3</strong> hearts</span></div>
-      <Poster variant="rooftop" number="13" caption="Thirteen case files. Three hearts. One golden ticket." />
+      <Poster variant="floor" number="13" caption="Thirteen case files. Three hearts. One golden ticket." />
     </section>
     <section className="panel signin">
       <span className="eyebrow">{mode === 'admin' ? 'AUTHORIZED PERSONNEL' : 'TEAM ACCESS'}</span>
@@ -193,7 +202,7 @@ function Team({ data, now, busy, send }) {
     <div className="game-grid">
       <section className="panel file">
         <div className="file-head">
-          <div><p className="eyebrow">{team.stage === 14 ? 'ENDGAME / GOLDEN TICKET' : `CASE ${num(team.stage)} / 13`}</p>
+          <div><p className="eyebrow">{team.stage === 14 ? 'ENDGAME / GOLDEN TICKET' : <>CASE <span className="case-no">/{num(team.stage)}</span></>}</p>
             <h2>{title}</h2></div>
           <Scene variant={sceneFor(team.finishedAt ? 14 : team.stage)} className="stage-scene" />
         </div>
