@@ -26,7 +26,7 @@ test('palette defines the exact Swiss-80s tokens', () => {
 
 test('font stacks still resolve when the webfont variables are missing', () => {
   const palette = read('app/design/palette.css');
-  for (const name of ['archivo', 'dm-sans', 'plex-mono']) assert.match(palette, new RegExp(`var\\(--font-${name}, [^)]+\\)`));
+  for (const name of ['serif', 'poppins']) assert.match(palette, new RegExp(`var\\(--font-${name}, [^)]+\\)`));
 });
 
 test('hex colours appear only in the palette', () => {
@@ -55,11 +55,11 @@ test('no gradients anywhere', () => {
   for (const file of cssFiles('app')) assert.doesNotMatch(read(file), /gradient\(/, file);
 });
 
-test('layout loads the three Google fonts', () => {
+test('layout loads the serif and Poppins Google fonts', () => {
   const layout = read('app/layout.js');
   assert.match(layout, /from 'next\/font\/google'/);
-  for (const part of ['Archivo(', 'DM_Sans(', 'IBM_Plex_Mono(', "['700', '800', '900']", "['400', '500', '700']",
-    "['500', '600']", '--font-archivo', '--font-dm-sans', '--font-plex-mono', './design/stages.css']) {
+  for (const part of ['Noto_Serif(', 'Poppins(', "['500', '600', '700']", "['400', '500', '600', '700', '800']",
+    '--font-serif', '--font-poppins', './design/stages.css']) {
     assert.ok(layout.includes(part), `layout.js should include ${part}`);
   }
 });

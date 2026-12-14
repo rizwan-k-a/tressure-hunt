@@ -1,12 +1,12 @@
-import { Archivo, DM_Sans, IBM_Plex_Mono } from 'next/font/google';
+import { Noto_Serif, Poppins } from 'next/font/google';
 import './design/palette.css';
 import './style.css';
 import './design/geometry.css';
 import './design/stages.css';
 
-const archivo = Archivo({ subsets: ['latin'], weight: ['700', '800', '900'], variable: '--font-archivo', display: 'swap' });
-const dmSans = DM_Sans({ subsets: ['latin'], weight: ['400', '500', '700'], variable: '--font-dm-sans', display: 'swap' });
-const plexMono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['500', '600'], variable: '--font-plex-mono', display: 'swap' });
+// CRED-style pairing: a serif for headlines, a geometric sans (Poppins) for everything else, numbers included.
+const serif = Noto_Serif({ subsets: ['latin'], weight: ['500', '600', '700'], variable: '--font-serif', display: 'swap' });
+const poppins = Poppins({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-poppins', display: 'swap' });
 
 export const metadata = {
   title: 'The Sentence Hunt | Scranton Edition',
@@ -14,7 +14,7 @@ export const metadata = {
 };
 
 export default function Layout({ children }) {
-  return <html lang="en" className={`${archivo.variable} ${dmSans.variable} ${plexMono.variable}`}>
+  return <html lang="en" className={`${serif.variable} ${poppins.variable}`}>
     <body>{children}</body>
   </html>;
 }
