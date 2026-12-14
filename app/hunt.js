@@ -15,7 +15,9 @@ const rules = [
   'You start with 3 hearts. A heart opens a clue straight away (2 clues per challenge).',
   'Out of hearts? You can still ask for a clue. It opens after 30 s, then 1 min, 1 min 30 s, and 2 min each time after that.',
   'A wrong answer locks you out for 30 s, rising to 2 min. No skipping.',
-  'After challenges 7 and 12 your coordinator types a code on your laptop to let you continue.',
+  'Challenges 1 to 7 are open in any order. Tap a number above to switch.',
+  'Challenge 7: find the Wi-Fi QR code in the quadrangle and type its password. That opens challenges 8 to 12, in any order.',
+  'Finish all 12 to open challenge 13, the logic-gate circuit. Light every bulb to open the final sentence.',
   'When all 13 words are in, put them in order. Words 1, 7 and 13 are already in place.'
 ];
 const clockOf = (team, now) => Math.min(team.stoppedAt ?? now, team.deadline) - team.startedAt;
@@ -239,22 +241,28 @@ function Rules({ stage }) {
 
 function Team({ data, now, busy, send }) {
   const { team } = data;
-  const completed = team.approval ? 12 : team.stage - 1;
+  const completed = team.done.length;
   const title = team.stage === 14 ? 'Put the sentence in order' : stages[team.stage - 1];
   const clockTime = team.stoppedAt ? timecode(team.stoppedAt - team.startedAt) : null;
   const left = team.deadline - now;
   const ended = team.status === 'withdrawn' || team.status === 'timeout';
   return <>
     <div className="lower-third" role="group" aria-label="Your desk">
-      <div className="chyron"><strong>{team.teamName ?? team.name}</strong><span>{team.name}’s desk, {setLabel(team.set)}, Round {data.round}</span></div>
+      <div className="chyron"><strong>{team.teamName ?? team.name}</strong><span>{team.name}’s desk, {team.set ? setLabel(team.set) : 'question set not chosen yet'}, Round {data.round}</span></div>
       <div className="team-meta">{tag(`${completed}/13 files`, 'gold')}
         {!team.stoppedAt && left > 0 && tag(`${timecode(left).slice(3)} left`, left < 600000 ? 'coral' : '')}
         <span className="hearts" aria-label={`${team.hearts} of 3 hearts`}>{'♥'.repeat(team.hearts)}{'♡'.repeat(3 - team.hearts)}</span></div>
     </div>
-    <ol className="stage-map" aria-label="Challenge progress">{stages.map((label, index) =>
-      <li key={label} title={label} className={index < completed ? 'done' : index === completed ? 'current' : ''}>
-        <span className="sr-only">{label}: {index < completed ? 'completed' : index === completed ? 'current' : 'locked'}</span>{num(index + 1)}
-      </li>)}</ol>
+    <ol className="stage-map" aria-label="Challenges">{stages.map((label, index) => {
+      const n = index + 1;
+      const state = team.done.includes(n) ? 'done' : n === team.stage ? 'current' : team.unlocked.includes(n) ? 'open' : 'locked';
+      const playable = state === 'open' && !team.finishedAt && !ended && !team.cluesDoneAt;
+      return <li key={label} title={label} className={state}>
+        {playable ? <button type="button" disabled={busy} onClick={() => send('open', n)}>
+          <span className="sr-only">Open {label}</span>{num(n)}</button>
+          : <><span className="sr-only">{label}: {state === 'done' ? 'completed' : state === 'current' ? 'current' : 'locked'}</span>{num(n)}</>}
+      </li>;
+    })}</ol>
     <div className="game-grid">
       <section className="panel file">
         <div className="file-head">
@@ -272,7 +280,7 @@ function Team({ data, now, busy, send }) {
             <p>You collected {team.words.length} of 13 words. Thanks for playing Round {data.round}.</p></div>
           : <>
             {team.cluesDoneAt && <p className="notice"><strong>Clock stopped at {clockTime}.</strong> All 13 words collected. Put the sentence in order to finish the round.</p>}
-            <Challenge key={`${team.stage}-${team.approval}`} data={data} now={now} busy={busy} send={send} />
+            <Challenge key={team.stage} data={data} now={now} busy={busy} send={send} />
           </>}
       </section>
       <aside className="rail">
@@ -320,16 +328,6 @@ function HeartClues({ clues, team, now, busy, send, total = 2 }) {
   </>;
 }
 
-function Gate({ title, children, label, button, team, now, busy, send }) {
-  const seconds = Math.max(0, Math.ceil((team.gateAfter - now) / 1000));
-  return <>
-    <h3>{title}</h3>
-    {children}
-    {seconds > 0 && <p className="notice error">Try again in {seconds} s</p>}
-    <Entry label={label} secret disabled={busy || seconds > 0} submit={value => send('coordinator', value)}>{button}</Entry>
-  </>;
-}
-
 function SelectAnswer({ options, disabled, send }) {
   const [value, setValue] = useState('');
   return <form className="answer" onSubmit={event => { event.preventDefault(); send('quiz', value); }}>
@@ -367,9 +365,6 @@ function Challenge({ data, now, busy, send }) {
   const { team, question } = data;
   const clues = question?.clues ?? data.puzzleClues;
   const heartClues = clues && <HeartClues clues={clues} team={team} now={now} busy={busy} send={send} />;
-  if (team.approval) return <Gate title="Coordinator check" label="Coordinator code" button="Unlock the final circuit" team={team} now={now} busy={busy} send={send}>
-    <p>Case file 12 is cleared. Call your coordinator over: they type the code here to open challenge 13. Your clock keeps running.</p>
-  </Gate>;
   if (team.stage === 1) return <>
     <p>Slide the tiles to rebuild the Office cast picture. The small number on each tile shows where it belongs, from 1 at the top left to 8, with the empty space at the bottom right.</p>
     <div className="puzzle"><div className="vault" aria-label="Sliding picture puzzle">{team.board.map((tile, i) => <button
@@ -396,12 +391,18 @@ function Challenge({ data, now, busy, send }) {
         : <Entry label="Your answer" disabled={locked} submit={value => send('quiz', value)}>Submit answer</Entry>}
     </>;
   }
-  if (team.stage === 7) return <Gate title="Head to the quadrangle" label="Code" button="Open case file 08" team={team} now={now} busy={busy} send={send}>
-    <Landscape className="gate-art" />
-    <p className="prompt">The answer is hidden in the Wi-Fi QR code in the quadrangle. Go there, scan it and come back. Your clock keeps running while you’re away.</p>
-    <p>When you’re back, your coordinator types the code here to open case file 08.</p>
-    {heartClues}
-  </Gate>;
+  if (team.stage === 7) {
+    const seconds = Math.max(0, Math.ceil((team.until - now) / 1000));
+    return <>
+      <h3>Head to the quadrangle</h3>
+      <Landscape className="gate-art" />
+      <p className="prompt">A Wi-Fi QR code is hidden in the quadrangle. Scan it, find the network’s password and type it here. It opens case files 08 to 12.</p>
+      {heartClues}
+      {seconds > 0 && <p className="notice error">Locked: {seconds} s left</p>}
+      <Entry label="Wi-Fi password" disabled={busy || seconds > 0} submit={value => send('wifi', value)}>Unlock case files 08 to 12</Entry>
+    </>;
+  }
+  if (!question && team.stage >= 2 && team.stage <= 12) return <p className="notice">Waiting for the coordinator to choose your question set. Meanwhile, pick another open challenge above.</p>;
   if (team.stage === 13) return <>
     {heartClues}
     <Circuit rows={data.circuit} busy={busy} send={send} />
@@ -494,11 +495,13 @@ function Admin({ data, now, busy, send }) {
     <section className="panel"><h2>Desk monitor</h2><div className="scroll">
       <table><thead><tr><th>Desk / set</th><th>Progress / clock</th><th>Hearts / wrong</th><th>Tab switches</th><th>Coordinator action</th></tr></thead>
         <tbody>{data.teams.map(t => {
-          const completed = t.approval ? 12 : t.stage - 1;
+          const completed = t.done.length;
           return <tr key={t.id}>
-            <th>{t.teamName ?? '—'}<br /><small>{t.name}, {setLabel(t.set)}, {t.claimed ? 'laptop connected' : 'desk free'}</small></th>
+            <th>{t.teamName ?? '—'}<br /><small>{t.name}, {t.claimed ? 'laptop connected' : 'desk free'}</small>
+              <SheetPicker team={t} busy={busy} send={send} /></th>
             <td>{completed}/13 · <span className="clock">{t.startedAt === null ? 'not started' : timecode(clockOf(t, now))}</span>
-              <br /><small>{t.startedAt === null ? '' : t.approval || (t.stage === 7 && t.status === 'running') ? 'Waiting for the coordinator code'
+              <br /><small>{t.startedAt === null ? '' : t.status === 'running' && !t.set ? 'Needs a question set'
+                : t.status === 'running' ? `On challenge ${t.stage === 14 ? 'sentence' : num(t.stage)}`
                 : t.cancelledBy ? 'Cancelled by coordinator' : statusText[t.status]}</small></td>
             <td>{t.hearts} / {t.totalWrong}
               {t.until > now && <small className="block">Locked {Math.ceil((t.until - now) / 1000)}s</small>}
@@ -515,6 +518,16 @@ function Admin({ data, now, busy, send }) {
       </table>
     </div></section>
   </>;
+}
+
+// The coordinator chooses each team's sheet once it clocks in. It locks after the team answers a sheet question.
+function SheetPicker({ team, busy, send }) {
+  const locked = team.done.some(n => n >= 2 && n <= 12 && n !== 7);
+  return <label className="sheet">Question set
+    <select value={team.set ?? ''} disabled={busy || locked} onChange={event => send('set-sheet', event.target.value, team.id)}>
+      {!team.set && <option value="">Choose…</option>}
+      <option value="A">Set 1</option><option value="B">Set 2</option>
+    </select></label>;
 }
 
 // Cancel stops a running team (clock stops, desk freed, record kept). Delete erases a team's data and frees the desk.

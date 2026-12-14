@@ -116,6 +116,12 @@ nav a:hover, nav a[aria-current] { text-decoration: underline; text-decoration-t
 .stage-map li:last-child { border-right: 0; }
 .stage-map .done { background: var(--ink); color: var(--paper); }
 .stage-map .current, .network-map .current { background: var(--cobalt); color: var(--paper); }
+.stage-map .locked { opacity: .45; }
+.stage-map .open { padding: 0; }
+.stage-map li button { width: 100%; height: 100%; padding: .55rem .25rem; border: 0; border-radius: 0; background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.stage-map li button:hover:not(:disabled), .stage-map li button:focus-visible { background: var(--gold); }
+.sheet { display: grid; gap: .25rem; margin-top: .4rem; font: 600 .75rem var(--mono); }
+.sheet select { min-width: 7rem; }
 
 /* Game layout */
 .game-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 1.4rem; align-items: start; }
