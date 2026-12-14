@@ -30,9 +30,10 @@ All free Google Fonts, loaded with `next/font/google` in `app/layout.js` and exp
 |---|---|---|---|---|
 | Masthead and headlines | Archivo | 700, 800, 900 | `letter-spacing: -0.03em; line-height: 0.95` | Titles, level headers, primary buttons |
 | Body, dialogue, billing | DM Sans | 400, 500, 700 | Body `1rem/1.5`; cast billing `0.7rem/1.2` | Dialogue boxes, UI controls, 3-line credit columns |
-| Broadcast | IBM Plex Mono | 500, 600 | Uppercase, `letter-spacing: 0.08em` for labels | `REC ●`, `/05`, `201`, timers, scores |
+| Broadcast | IBM Plex Mono | 500, 600 | Numbers only | `REC ●`, `/05`, `201`, timers, scores, counts |
 
 Rules:
+- Labels are plain sentence case in DM Sans. No tracked-out ALL-CAPS eyebrows, no arrows appended to buttons.
 - One headline per screen, set big and tight, ranged left (or right, like the posters, when the stage sits below).
 - Credits come in columns of three short lines, never a paragraph.
 - Numbers that count or time something are mono. A case number reads `/05`.
@@ -57,6 +58,12 @@ Game mapping (`sceneFor` in `geometry.js`): vault and network checkpoint use C, 
 - Hard drop shadows only: `4px 4px 0 var(--ink)` (`--shadow-hard`) on cards and buttons.
 - Corners: `border-radius: 0`, `2px` at most. Only the stage B circle and status dots are round.
 - Broadcast marks in mono: `REC ●` with elapsed time in the header while the hunt is live; stage numbers like `/05`.
+
+## 3b. Round 1 signatures (premium, deadpan)
+
+- **Cold open (login).** A full-bleed flat ink stage, lit by three ochre "studio light" streaks (2px, fading 100/60/30%). A giant Archivo 900 "Round 1." in paper, one deadpan line of copy, big mono stats, and a paper sign-in card with an 8px ochre hard shadow and a full-width ink button. The CRED-like premium feel comes from contrast, scale and space, not gradients.
+- **Lower-third chyron (team header).** The mockumentary talking-head caption: an ink block with a 12px cobalt edge and an ochre hard shadow, the desk name in Archivo 900 and "Desk 4, Question Set 2, Round 1" beneath. This is the one comic flourish; keep everything around it quiet.
+- **Copy voice.** Dry office deadpan, short sentences, plain verbs. Buttons say exactly what happens: "Clock in", "Open the console", "Unlock final circuit".
 
 ## 4. Components
 

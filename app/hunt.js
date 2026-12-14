@@ -121,7 +121,7 @@ export default function Hunt({ mode }) {
   const admin = Boolean(data?.teams);
   return <>
     <header className="top"><div className="wrap masthead">
-      <a className="brand" href="/"><ColorBar /><span>The Sentence Hunt</span><span className="submark">ROUND {data?.round ?? 1} · SCRANTON OFFICE INTRANET</span></a>
+      <a className="brand" href="/"><ColorBar /><span>The Sentence Hunt</span><span className="submark">Round {data?.round ?? 1}, Scranton office</span></a>
       <nav aria-label="Main navigation">
         {team?.startedAt != null && <span className={`rec ${team.cluesDoneAt ? 'stopped' : ''}`} role="timer" aria-label="Team clock">
           <i aria-hidden="true" />{team.cluesDoneAt ? 'STOP' : 'REC'} {timecode((team.cluesDoneAt ?? now) - team.startedAt)}</span>}
@@ -136,7 +136,7 @@ export default function Hunt({ mode }) {
       {message && <p className={`notice ${message.error ? 'error' : ''}`} role="status">{message.text}</p>}
       {!data && !networkError && <p className="notice" role="status">Connecting to the office intranet…</p>}
       {data && (admin && mode === 'leaderboard' ? <>
-        <div className="section-title"><ColorBar /><p className="eyebrow">ROUND {data.round} / COORDINATOR ONLY</p><h1>Round {data.round} leaderboard</h1>
+        <div className="section-title"><ColorBar /><p className="eyebrow">Coordinator only. Refreshes every 3 seconds.</p><h1>Round {data.round} leaderboard</h1>
           <Scene variant="boardroom" className="banner" /></div>
         <Standings data={data} now={now} expanded />
       </> : admin && mode === 'admin' ? <Admin data={data} now={now} busy={busy} send={send} />
@@ -160,37 +160,45 @@ function Login({ mode, desks = [], round = 1, busy, send }) {
   const [account, setAccount] = useState('');
   const [askPassword, setAskPassword] = useState(mode !== 'team');
   const coordinator = askPassword || account.trim().toLowerCase() === coordinatorUsername;
-  return <div className="entry">
-    <section className="hero"><ColorBar /><p className="eyebrow">ROUND {round} / SCRANTON EDITION</p>
-      <h1>Round {round}.<br /><em>The Sentence Hunt.</em></h1>
-      <p className="lede">The office vault is locked. Follow the case files, recover the 13 missing words, and rebuild the hidden sentence faster than every other desk.</p>
-      <div className="ticket"><span>★ &nbsp; ROUND {round}</span><span>16 DESKS / 13 FILES / 3 HEARTS</span></div>
-      <Poster variant="floor" number={num(round)} caption="Your clock starts the moment you clock in, and stops when all 13 words are yours." />
-    </section>
-    <section className="panel signin">
-      <span className="eyebrow">{mode === 'team' ? 'TEAM ACCESS' : 'COORDINATOR ACCESS'}</span>
-      <h2>{mode === 'team' ? 'Clock in' : 'Coordinator sign-in'}</h2>
-      <p>{mode === 'team' ? 'Type your desk’s username. No password needed. One laptop per desk.' : 'Sign in with the coordinator username and password.'}</p>
-      <form onSubmit={async event => {
-        event.preventDefault();
-        const password = new FormData(event.currentTarget).get('password') ?? undefined;
-        const res = await send('login', { account: account.trim(), password });
-        if (res?.needsPassword) setAskPassword(true);
-      }}>
-        <label>Username<input name="account" value={account} onChange={event => setAccount(event.target.value)}
-          autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder={mode === 'team' ? 'e.g. Pam' : ''} required maxLength={32} /></label>
-        {coordinator && <label>Password<input name="password" type="password" autoComplete="current-password" required maxLength={256} /></label>}
-        <button disabled={busy} className="primary">{busy ? 'Signing in…' : coordinator ? 'Open the console →' : 'Clock in →'}</button>
-      </form>
-      {mode === 'team' && <>
-        <p className="eyebrow desks-title">ROUND {round} DESKS</p>
-        <ul className="desks" aria-label="Round 1 desks">{desks.map(desk => <li key={desk.id}>
-          <button type="button" className={account.toUpperCase() === desk.id ? 'picked' : ''} disabled={busy || desk.claimed}
-            onClick={() => setAccount(desk.name)} aria-label={`${desk.name}${desk.claimed ? ' (taken)' : ''}`}>
-            {desk.name}{desk.claimed && <small>TAKEN</small>}</button>
-        </li>)}</ul>
-      </>}
-    </section>
+  const free = desks.filter(desk => !desk.claimed).length;
+  return <div className="cold-open">
+    <span className="streaks" aria-hidden="true"><i /><i /><i /></span>
+    <div className="wrap entry">
+      <section className="hero">
+        <p className="kicker">The Sentence Hunt, Scranton edition</p>
+        <h1>Round {round}.</h1>
+        <p className="lede">Thirteen case files. One hidden sentence. A clock that starts the second you clock in, and doesn’t care how your weekend was.</p>
+        <dl className="facts">
+          <div><dt>Case files</dt><dd>13</dd></div>
+          <div><dt>Hearts</dt><dd>3</dd></div>
+          <div><dt>Desks open</dt><dd>{free}/{desks.length || 16}</dd></div>
+        </dl>
+        <Poster variant="floor" number={num(round)} caption="Previously on The Sentence Hunt: nothing. This is the first episode." />
+      </section>
+      <section className="panel signin">
+        <h2>{mode === 'team' ? 'Clock in' : 'Coordinator sign-in'}</h2>
+        <p>{mode === 'team' ? 'Type your desk name. No password. One laptop per desk.' : 'Use the coordinator username and password.'}</p>
+        <form onSubmit={async event => {
+          event.preventDefault();
+          const password = new FormData(event.currentTarget).get('password') ?? undefined;
+          const res = await send('login', { account: account.trim(), password });
+          if (res?.needsPassword) setAskPassword(true);
+        }}>
+          <label>Username<input name="account" value={account} onChange={event => setAccount(event.target.value)}
+            autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder={mode === 'team' ? 'Pam' : ''} required maxLength={32} /></label>
+          {coordinator && <label>Password<input name="password" type="password" autoComplete="current-password" required maxLength={256} /></label>}
+          <button disabled={busy} className="primary">{busy ? 'Checking…' : coordinator ? 'Open the console' : 'Clock in'}</button>
+        </form>
+        {mode === 'team' && <>
+          <p className="desks-title">Desks on the floor today</p>
+          <ul className="desks" aria-label={`Round ${round} desks`}>{desks.map(desk => <li key={desk.id}>
+            <button type="button" className={account.toUpperCase() === desk.id ? 'picked' : ''} disabled={busy || desk.claimed}
+              onClick={() => setAccount(desk.name)} aria-pressed={account.toUpperCase() === desk.id}
+              aria-label={`${desk.name}${desk.claimed ? ', taken' : ''}`}>{desk.name}</button>
+          </li>)}</ul>
+        </>}
+      </section>
+    </div>
   </div>;
 }
 
@@ -198,7 +206,7 @@ function Standings({ data, now, expanded = false }) {
   const winner = data.leaderboard.find(row => row.id === data.winner);
   const clock = row => timecode(row.running ? row.elapsed + (now - data.now) : row.elapsed);
   return <section className="panel standings">
-    <p className="eyebrow"><span className="live" /> LIVE / ROUND {data.round} / COORDINATOR ONLY</p>
+    <p className="eyebrow"><span className="live" /> Live, coordinator only</p>
     <h2>{expanded ? 'Every desk, ranked' : 'Standings'}</h2>
     {winner && <p className="notice"><strong>Fastest solved sentence so far:</strong> {winner.name}</p>}
     {!data.leaderboard.length && <p className="muted">No desks have clocked in yet.</p>}
@@ -212,7 +220,7 @@ function Standings({ data, now, expanded = false }) {
 
 function Rules({ stage }) {
   return <aside className="rules" aria-label="Round rules">
-    <p className="eyebrow">RULES / CASE {num(Math.min(stage, 13))}</p>
+    <h2>House rules</h2>
     <ol>{rules.map(rule => <li key={rule}>{rule}</li>)}</ol>
   </aside>;
 }
@@ -223,10 +231,9 @@ function Team({ data, now, busy, send }) {
   const title = team.stage === 14 ? 'Reconstruct the sentence' : stages[team.stage - 1];
   const clockTime = team.cluesDoneAt ? timecode(team.cluesDoneAt - team.startedAt) : null;
   return <>
-    <div className="section-title">
-      <p className="eyebrow">ROUND {data.round} / DESK {num(team.number)}</p>
-      <h1>{team.name}</h1>
-      <div className="team-meta">{tag(setLabel(team.set), 'set')}{tag(`${completed} / 13 files cleared`, 'gold')}<span className="hearts" aria-label={`${team.hearts} of 3 hearts`}>{'♥'.repeat(team.hearts)}{'♡'.repeat(3 - team.hearts)}</span></div>
+    <div className="lower-third" role="group" aria-label="Your desk">
+      <div className="chyron"><strong>{team.name}</strong><span>Desk {team.number}, {setLabel(team.set)}, Round {data.round}</span></div>
+      <div className="team-meta">{tag(`${completed}/13 files`, 'gold')}<span className="hearts" aria-label={`${team.hearts} of 3 hearts`}>{'♥'.repeat(team.hearts)}{'♡'.repeat(3 - team.hearts)}</span></div>
     </div>
     <ol className="stage-map" aria-label="Challenge progress">{stages.map((label, index) =>
       <li key={label} title={label} className={index < completed ? 'done' : index === completed ? 'current' : ''}>
@@ -235,11 +242,11 @@ function Team({ data, now, busy, send }) {
     <div className="game-grid">
       <section className="panel file">
         <div className="file-head">
-          <div><p className="eyebrow">{team.stage === 14 ? 'ENDGAME / GOLDEN TICKET' : <>CASE <span className="case-no">/{num(team.stage)}</span> · {setLabel(team.set).toUpperCase()}</>}</p>
+          <div><p className="case-no">{team.stage === 14 ? 'Endgame' : `/${num(team.stage)}`}</p>
             <h2>{title}</h2></div>
           <Scene variant={sceneFor(team.finishedAt ? 14 : team.stage)} className="stage-scene" />
         </div>
-        {team.finishedAt ? <div className="finish"><p className="eyebrow">ROUND {data.round} COMPLETE</p><strong>Sentence verified. Case closed!</strong>
+        {team.finishedAt ? <div className="finish"><strong>Sentence verified. Round {data.round} is closed for your desk.</strong>
           <p className="final-time">{clockTime}</p>
           <p>Your clock time, from clocking in to collecting all 13 words. The coordinator has the full leaderboard.</p></div>
           : <>
@@ -248,7 +255,7 @@ function Team({ data, now, busy, send }) {
           </>}
       </section>
       <aside className="rail">
-        <section className="panel"><p className="eyebrow">RECOVERED EVIDENCE</p><h2>Word locker</h2>
+        <section className="panel"><h2>Word locker</h2>
           <div className="word-bank">{team.words.map(word => <span key={word} className="word">{word}</span>)}</div>
           {!team.words.length && <p className="muted">No words recovered yet.</p>}
         </section>
@@ -399,8 +406,8 @@ function Sentence({ team, anchorSlots, busy, send }) {
 
 function Admin({ data, now, busy, send }) {
   return <>
-    <div className="section-title"><ColorBar /><p className="eyebrow">ROUND {data.round} / COORDINATOR ONLY</p><h1>Coordinator console</h1>
-      <div className="team-meta">{tag(`${data.leaderboard.length} of ${data.teams.length} desks clocked in`, 'gold')}<a href="/leaderboard">Open the leaderboard →</a></div>
+    <div className="section-title"><ColorBar /><p className="eyebrow">Coordinator only</p><h1>Round {data.round} console</h1>
+      <div className="team-meta">{tag(`${data.leaderboard.length} of ${data.teams.length} desks clocked in`, 'gold')}<a href="/leaderboard">Open the leaderboard</a></div>
     </div>
     <Standings data={data} now={now} expanded />
     <section className="panel"><h2>Desk monitor</h2><div className="scroll">
