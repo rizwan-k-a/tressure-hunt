@@ -1,22 +1,24 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { circuitInputs, evaluateCircuit, gateOptions, networkNodes, slide, wiring } from '../lib/puzzles.mjs';
-import { ColorBar, Poster, Scene, sceneFor } from './design/geometry';
+import { circuitInputs, evaluateCircuit, gateOptions, slide, wiring } from '../lib/puzzles.mjs';
+import { ColorBar, Landscape, Poster, Scene, sceneFor } from './design/geometry';
 import { setLabel } from '../lib/roster.mjs';
 
-const stages = ['Office Vault', 'Case File 02', 'Case File 03', 'Case File 04', 'Case File 05', 'Case File 06',
-  'Network Checkpoint', 'Case File 08', 'Case File 09', 'Case File 10', 'Case File 11',
+const stages = ['Picture puzzle', 'Case File 02', 'Case File 03', 'Case File 04', 'Case File 05', 'Case File 06',
+  'Quadrangle Wi-Fi hunt', 'Case File 08', 'Case File 09', 'Case File 10', 'Case File 11',
   'Case File 12', 'Final Circuit'];
 const num = n => String(n).padStart(2, '0');
 const time = ms => `${Math.floor(ms / 60000)}m ${Math.floor(ms / 1000) % 60}s`;
 const rules = [
-  'Your clock started when you clocked in and stops when all 13 words are collected.',
-  '3 hearts for the whole round. A heart buys a clue (max 2 per challenge) or skips a bottle flip.',
-  'Wrong quiz answers lock you out for 30 s, rising to 120 s. No skipping.',
-  'Clues point the way; they never reveal the word.',
-  'After challenge 12 the coordinator enters their password to open the final circuit.'
+  'You have 90 minutes. Your clock starts when you clock in and stops when all 13 words are collected.',
+  'You start with 3 hearts. A heart opens a clue straight away (2 clues per challenge).',
+  'Out of hearts? You can still ask for a clue. It opens after 30 s, then 1 min, 1 min 30 s, and 2 min each time after that.',
+  'A wrong answer locks you out for 30 s, rising to 2 min. No skipping.',
+  'After challenges 7 and 12 your coordinator types a code on your laptop to let you continue.',
+  'When all 13 words are in, put them in order. Words 1, 7 and 13 are already in place.'
 ];
+const clockOf = (team, now) => Math.min(team.stoppedAt ?? now, team.deadline) - team.startedAt;
 const timecode = ms => [3600000, 60000, 1000].map((unit, i) => String(Math.floor(Math.max(0, ms) / unit) % (i ? 60 : 100)).padStart(2, '0')).join(':');
 const tag = (text, tone = '') => <span className={`tag ${tone}`}>{text}</span>;
 
@@ -123,8 +125,8 @@ export default function Hunt({ mode }) {
     <header className="top"><div className="wrap masthead">
       <a className="brand" href="/"><ColorBar /><span>The Sentence Hunt</span><span className="submark">Round {data?.round ?? 1}, Scranton office</span></a>
       <nav aria-label="Main navigation">
-        {team?.startedAt != null && <span className={`rec ${team.cluesDoneAt ? 'stopped' : ''}`} role="timer" aria-label="Team clock">
-          <i aria-hidden="true" />{team.cluesDoneAt ? 'STOP' : 'REC'} {timecode((team.cluesDoneAt ?? now) - team.startedAt)}</span>}
+        {team?.startedAt != null && <span className={`rec ${team.stoppedAt || now >= team.deadline ? 'stopped' : ''}`} role="timer" aria-label="Team clock">
+          <i aria-hidden="true" />{team.stoppedAt || now >= team.deadline ? 'STOP' : 'REC'} {timecode(clockOf(team, now))}</span>}
         <a aria-current={mode === 'team' ? 'page' : undefined} href="/">Team portal</a>
         {admin && <a aria-current={mode === 'leaderboard' ? 'page' : undefined} href="/leaderboard">Leaderboard</a>}
         <a aria-current={mode === 'admin' ? 'page' : undefined} href="/admin">Coordinator</a>
@@ -149,7 +151,7 @@ export default function Hunt({ mode }) {
       <dl className="credits">
         <div><dt>Created by</dt><dd>Golden Ticket Division</dd><dd>Scranton Office Intranet</dd></div>
         <div><dt>Starring</dt><dd>16 desks</dd><dd>One coordinator</dd></div>
-        <div><dt>Round {data?.round ?? 1}</dt><dd>13 case files</dd><dd>3 hearts · 1 sentence</dd></div>
+        <div><dt>Round {data?.round ?? 1}</dt><dd>13 case files in 90 minutes</dd><dd>3 hearts, then timed clues</dd></div>
       </dl>
       <span className="timecode" aria-hidden="true">/{num(data?.round ?? 1)}</span>
     </div></footer>
@@ -162,17 +164,18 @@ function Login({ mode, desks = [], round = 1, busy, send }) {
   const free = desks.filter(item => !item.claimed).length;
   return <div className="cold-open">
     <span className="streaks" aria-hidden="true"><i /><i /><i /></span>
+    <Landscape className="cold-open__land" sky={false} />
     <div className="wrap entry">
       <section className="hero">
         <p className="kicker">The Sentence Hunt, Scranton edition</p>
         <h1>Round {round}.</h1>
-        <p className="lede">Thirteen case files. One hidden sentence. A clock that starts the second you clock in, and doesn’t care how your weekend was.</p>
+        <p className="lede">Thirteen case files. One hidden sentence. Ninety minutes on a clock that starts the second you clock in, and doesn’t care how your weekend was.</p>
         <dl className="facts">
           <div><dt>Case files</dt><dd>13</dd></div>
-          <div><dt>Hearts</dt><dd>3</dd></div>
+          <div><dt>Minutes</dt><dd>90</dd></div>
           <div><dt>Desks open</dt><dd>{free}/{desks.length || 16}</dd></div>
         </dl>
-        <Poster variant="floor" number={num(round)} caption="Previously on The Sentence Hunt: nothing. This is the first episode." />
+        <Poster variant="floor" image="/posters/rooftop/rooftop-remix.jpg" number={num(round)} caption="Previously on The Sentence Hunt: nothing. This is the first episode." />
       </section>
       {mode === 'team' ? <section className="panel signin">
         <h2>Clock in</h2>
@@ -219,10 +222,13 @@ function Standings({ data, now, expanded = false }) {
     {!!data.leaderboard.length && <div className="scroll"><table><thead><tr><th>#</th><th>Team</th><th>Files</th><th>Clock</th><th>Hearts</th><th>Wrong</th>{expanded && <th>Status</th>}</tr></thead>
       <tbody>{data.leaderboard.map((row, i) => <tr key={row.id}><td className="clock">{num(i + 1)}</td><td><strong>{row.teamName}</strong><br /><small>{row.name}</small></td><td>{row.completed}/13</td>
         <td className="clock">{clock(row)}</td><td>{row.hearts}</td><td>{row.totalWrong}</td>
-        {expanded && <td>{row.finishedAt ? 'Sentence solved' : row.running ? 'Clock running' : 'Clock stopped · on sentence'}</td>}</tr>)}</tbody>
+        {expanded && <td>{statusText[row.status]}</td>}</tr>)}</tbody>
     </table></div>}
   </section>;
 }
+
+const statusText = { finished: 'Sentence solved', withdrawn: 'Stopped', sentence: 'Clock stopped, on the sentence',
+  timeout: 'Out of time', running: 'Clock running' };
 
 function Rules({ stage }) {
   return <aside className="rules" aria-label="Round rules">
@@ -234,12 +240,16 @@ function Rules({ stage }) {
 function Team({ data, now, busy, send }) {
   const { team } = data;
   const completed = team.approval ? 12 : team.stage - 1;
-  const title = team.stage === 14 ? 'Reconstruct the sentence' : stages[team.stage - 1];
-  const clockTime = team.cluesDoneAt ? timecode(team.cluesDoneAt - team.startedAt) : null;
+  const title = team.stage === 14 ? 'Put the sentence in order' : stages[team.stage - 1];
+  const clockTime = team.stoppedAt ? timecode(team.stoppedAt - team.startedAt) : null;
+  const left = team.deadline - now;
+  const ended = team.status === 'withdrawn' || team.status === 'timeout';
   return <>
     <div className="lower-third" role="group" aria-label="Your desk">
       <div className="chyron"><strong>{team.teamName ?? team.name}</strong><span>{team.name}’s desk, {setLabel(team.set)}, Round {data.round}</span></div>
-      <div className="team-meta">{tag(`${completed}/13 files`, 'gold')}<span className="hearts" aria-label={`${team.hearts} of 3 hearts`}>{'♥'.repeat(team.hearts)}{'♡'.repeat(3 - team.hearts)}</span></div>
+      <div className="team-meta">{tag(`${completed}/13 files`, 'gold')}
+        {!team.stoppedAt && left > 0 && tag(`${timecode(left).slice(3)} left`, left < 600000 ? 'coral' : '')}
+        <span className="hearts" aria-label={`${team.hearts} of 3 hearts`}>{'♥'.repeat(team.hearts)}{'♡'.repeat(3 - team.hearts)}</span></div>
     </div>
     <ol className="stage-map" aria-label="Challenge progress">{stages.map((label, index) =>
       <li key={label} title={label} className={index < completed ? 'done' : index === completed ? 'current' : ''}>
@@ -254,9 +264,13 @@ function Team({ data, now, busy, send }) {
         </div>
         {team.finishedAt ? <div className="finish"><strong>Sentence verified. Round {data.round} is closed for your desk.</strong>
           <p className="final-time">{clockTime}</p>
-          <p>Your clock time, from clocking in to collecting all 13 words. The coordinator has the full leaderboard.</p></div>
+          <p>Your time, from clocking in to collecting all 13 words. The coordinator has the full leaderboard.</p></div>
+          : ended ? <div className="finish"><strong>{team.status === 'timeout' ? 'Time is up. The 90 minutes are over.'
+            : team.cancelledBy ? 'The coordinator stopped this desk.' : 'Your team withdrew.'}</strong>
+            <p className="final-time">{clockTime}</p>
+            <p>You collected {team.words.length} of 13 words. Thanks for playing Round {data.round}.</p></div>
           : <>
-            {clockTime && <p className="notice"><strong>Clock stopped at {clockTime}.</strong> All 13 words collected; rebuild the sentence to finish the round.</p>}
+            {team.cluesDoneAt && <p className="notice"><strong>Clock stopped at {clockTime}.</strong> All 13 words collected. Put the sentence in order to finish the round.</p>}
             <Challenge key={`${team.stage}-${team.approval}`} data={data} now={now} busy={busy} send={send} />
           </>}
       </section>
@@ -266,9 +280,21 @@ function Team({ data, now, busy, send }) {
           {!team.words.length && <p className="muted">No words recovered yet.</p>}
         </section>
         <Rules stage={team.stage} />
+        {!team.finishedAt && !ended && <Withdraw busy={busy} send={send} />}
       </aside>
     </div>
   </>;
+}
+
+function Withdraw({ busy, send }) {
+  const [sure, setSure] = useState(false);
+  return <section className="panel withdraw"><h2>Stop playing</h2>
+    {!sure ? <><p className="muted">Withdrawing stops your clock for good. You can’t come back into Round 1.</p>
+      <button className="quiet" disabled={busy} onClick={() => setSure(true)}>Withdraw from the round</button></>
+      : <><p><strong>Withdraw now?</strong> Your clock stops and the round ends for your team.</p>
+        <div className="controls"><button className="danger" disabled={busy} onClick={() => send('withdraw')}>Yes, withdraw</button>
+          <button disabled={busy} onClick={() => setSure(false)}>Keep playing</button></div></>}
+  </section>;
 }
 
 function Entry({ label, type, secret = false, disabled, submit, children }) {
@@ -278,70 +304,82 @@ function Entry({ label, type, secret = false, disabled, submit, children }) {
     if (await submit(value)) setValue('');
   }}>
     <label>{label}<input required maxLength={secret ? 256 : 60} inputMode={type} type={secret ? 'password' : 'text'} disabled={disabled}
-      value={value} onChange={event => setValue(event.target.value)} autoComplete={secret ? 'current-password' : 'off'} /></label>
+      value={value} onChange={event => setValue(event.target.value)} autoComplete={secret ? 'off' : 'off'} /></label>
     <button className="primary" disabled={disabled}>{children}</button>
   </form>;
 }
 
-function HeartClues({ clues, hearts, busy, send }) {
+function HeartClues({ clues, team, now, busy, send, total = 2 }) {
+  const waiting = Math.max(0, Math.ceil((team.clueAt - now) / 1000));
+  const label = team.hearts > 0 ? 'Spend 1 heart for a clue' : `Ask for a clue (opens in ${team.nextWait / 1000} s)`;
   return <>
     {clues.map((clue, i) => <p className="notice" key={clue}><strong>Clue {i + 1}:</strong> {clue}</p>)}
-    <button disabled={busy || hearts < 1 || clues.length >= 2} onClick={() => send('heart')}>Spend 1 heart for a clue</button>
+    {team.clueAt > 0 && <p className="notice" role="status">Your next clue opens in {waiting} s.</p>}
+    {clues.length < total && !team.clueAt && <button disabled={busy} onClick={() => send('heart')}>{label}</button>}
   </>;
+}
+
+function Gate({ title, children, label, button, team, now, busy, send }) {
+  const seconds = Math.max(0, Math.ceil((team.gateAfter - now) / 1000));
+  return <>
+    <h3>{title}</h3>
+    {children}
+    {seconds > 0 && <p className="notice error">Try again in {seconds} s</p>}
+    <Entry label={label} secret disabled={busy || seconds > 0} submit={value => send('coordinator', value)}>{button}</Entry>
+  </>;
+}
+
+function Chart({ chart }) {
+  const max = Math.max(...chart.bars.map(([, value]) => value));
+  return <figure className="chart" aria-label={`Bar chart in ${chart.unit}`}>
+    <div className="chart__bars">{chart.bars.map(([label, value]) => <div key={label} className="chart__bar">
+      <span className="chart__value">{value}</span><i style={{ height: `${(value / max) * 100}%` }} /><span>{label}</span></div>)}</div>
+    <figcaption>{chart.unit} sold per month</figcaption>
+  </figure>;
 }
 
 function Challenge({ data, now, busy, send }) {
   const { team, question } = data;
   const clues = question?.clues ?? data.puzzleClues;
-  const heartClues = clues && <HeartClues clues={clues} hearts={team.hearts} busy={busy} send={send} />;
-  if (team.approval) {
-    const seconds = Math.max(0, Math.ceil((team.gateAfter - now) / 1000));
-    return <>
-      <h3>Coordinator check</h3>
-      <p>All 12 case files are cleared. Call the coordinator over: they type their password here to open the final circuit. Your clock keeps running.</p>
-      {seconds > 0 && <p className="notice error">Try again in {seconds}s</p>}
-      <Entry label="Coordinator password" secret disabled={busy || seconds > 0} submit={value => send('coordinator', value)}>Unlock final circuit</Entry>
-    </>;
-  }
+  const heartClues = clues && <HeartClues clues={clues} team={team} now={now} busy={busy} send={send} />;
+  if (team.approval) return <Gate title="Coordinator check" label="Coordinator code" button="Unlock the final circuit" team={team} now={now} busy={busy} send={send}>
+    <p>Case file 12 is cleared. Call your coordinator over: they type the code here to open challenge 13. Your clock keeps running.</p>
+  </Gate>;
   if (team.stage === 1) return <>
-    <p>Slide the tiles into numerical order, leaving the bottom-right slot empty. Only tiles next to the empty slot can move.</p>
-    <div className="vault" aria-label="Sliding vault puzzle">{team.board.map((tile, i) => <button
+    <p>Slide the tiles to rebuild the picture. The small number on each tile shows where it belongs, from 1 at the top left to 8, with the empty space at the bottom right.</p>
+    <div className="vault" aria-label="Sliding picture puzzle">{team.board.map((tile, i) => <button
       className={tile ? 'tile' : 'tile blank'} key={i} aria-label={tile ? `Tile ${tile}` : 'Empty slot'}
-      disabled={busy || !slide(team.board, tile)} onClick={() => send('slide', tile)}>{tile || ' '}</button>)}</div>
+      style={tile ? { backgroundPosition: `${((tile - 1) % 3) * 50}% ${Math.floor((tile - 1) / 3) * 50}%` } : undefined}
+      disabled={busy || !slide(team.board, tile)} onClick={() => send('slide', tile)}>{tile ? <small>{tile}</small> : ' '}</button>)}</div>
     <div className="controls"><span>{team.moves} {team.moves === 1 ? 'move' : 'moves'}</span><button disabled={busy || !team.moves} onClick={() => send('reset-board')}>Reset board</button></div>
     {heartClues}
   </>;
   if (question) {
     const seconds = Math.max(0, Math.ceil((team.until - now) / 1000));
+    const locked = busy || seconds > 0;
     return <>
-      {tag(question.category, 'gold')}
+      <p>{tag(question.category, 'gold')} {tag(question.level === 'easy' ? 'Warm-up' : 'Tougher one')}</p>
       <p className="prompt">{question.prompt}</p>
-      <details><summary>Reference passage</summary>
-        <p>Submit the numerical answer only. The system repeatedly adds its digits until one digit remains and looks up that 1-based position. Space-separated tokens are single words; attached punctuation and internal apostrophes or hyphens do not split words.</p>
-        <ol className="passage">{question.passage.map(word => <li key={word}>{word}</li>)}</ol>
-      </details>
+      {question.chart && <Chart chart={question.chart} />}
       {heartClues}
-      {seconds > 0 && <p className="notice error">Lockout: {seconds}s remaining</p>}
-      <Entry label="Numerical answer" type="numeric" disabled={busy || seconds > 0} submit={value => send('quiz', value)}>Submit answer</Entry>
+      {seconds > 0 && <p className="notice error">Locked: {seconds} s left</p>}
+      {question.options ? <div className="options" role="group" aria-label="Choose an answer">{question.options.map(option =>
+        <button key={option.key} className="option" disabled={locked} onClick={() => send('quiz', option.key)}>
+          <strong>{option.key}</strong> {option.text}</button>)}</div>
+        : <Entry label="Your answer" disabled={locked} submit={value => send('quiz', value)}>Submit answer</Entry>}
     </>;
   }
-  if (team.stage === 7) {
-    const index = team.fragments.length;
-    return <>
-      <p>Recover a fragment from each office terminal. Combine the fragments in order, without spaces, at the central terminal.</p>
-      <ol className="network-map">{networkNodes.map(({ room }, i) => <li key={room} className={i === index ? 'current' : ''}>
-        <span>{room}</span><strong>{team.fragments[i] || (i === index ? 'ONLINE' : 'LOCKED')}</strong></li>)}</ol>
-      <p className="prompt">{networkNodes[index]?.clue || 'All fragments recovered. Enter the combined key.'}</p>
-      {heartClues}
-      <Entry key={index} label={index < networkNodes.length ? 'Terminal code' : 'Combined access key'} disabled={busy}
-        submit={value => send(index < networkNodes.length ? 'node' : 'network', value)}>Verify key</Entry>
-    </>;
-  }
+  if (team.stage === 7) return <Gate title="Head to the quadrangle" label="Code" button="Open case file 08" team={team} now={now} busy={busy} send={send}>
+    <Landscape className="gate-art" />
+    <p className="prompt">The answer is hidden in the Wi-Fi QR code in the quadrangle. Go there, scan it and come back. Your clock keeps running while you’re away.</p>
+    <p>When you’re back, your coordinator types the code here to open case file 08.</p>
+    {heartClues}
+  </Gate>;
   if (team.stage === 13) return <>
     {heartClues}
     <Circuit rows={data.circuit} busy={busy} send={send} />
   </>;
-  return <Sentence team={team} anchorSlots={data.anchors} busy={busy} send={send} />;
+  return <Sentence team={team} now={now} anchorSlots={data.anchors} busy={busy} send={send} />;
 }
 
 function Circuit({ rows, busy, send }) {
@@ -374,8 +412,17 @@ function Circuit({ rows, busy, send }) {
   </>;
 }
 
-function Sentence({ team, anchorSlots, busy, send }) {
-  const [slots, setSlots] = useState(() => Array.from({ length: 13 }, (_, i) => anchorSlots[i] || ''));
+function jumbled(words, anchorSlots) {
+  const loose = words.filter(word => !Object.values(anchorSlots).includes(word));
+  for (let i = loose.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [loose[i], loose[j]] = [loose[j], loose[i]];
+  }
+  return Array.from({ length: 13 }, (_, i) => anchorSlots[i] || loose.shift() || '');
+}
+
+function Sentence({ team, now, anchorSlots, busy, send }) {
+  const [slots, setSlots] = useState(() => jumbled(team.words, anchorSlots));
   const [selected, setSelected] = useState('');
   const pool = team.words.filter(word => !slots.includes(word));
   function place(index, word) {
@@ -385,9 +432,10 @@ function Sentence({ team, anchorSlots, busy, send }) {
     setSelected('');
   }
   return <>
-    <p>Drag the words into their slots, or select a word and then select a slot. The three anchor words are fixed.</p>
-    {team.flip && <p className="notice error">Coordinator verification required before retrying. <button disabled={busy || !team.hearts}
-      onClick={() => send('heart')}>Spend 1 heart to skip the bottle flip</button></p>}
+    <p>Your 13 words are laid out in a jumbled order. Words 1, 7 and 13 are already in the right place. Swap the others by dragging, or tap one word and then another, until the sentence reads right.</p>
+    {team.flip && <p className="notice error">Wrong order. Do a bottle flip for your coordinator, or {team.hearts ? 'spend a heart' : 'wait'} to try again.{' '}
+      {team.clueAt ? <strong>Retry opens in {Math.max(0, Math.ceil((team.clueAt - now) / 1000))} s.</strong>
+        : <button disabled={busy} onClick={() => send('heart')}>{team.hearts ? 'Spend 1 heart to retry' : `Retry in ${team.nextWait / 1000} s`}</button>}</p>}
     <div className="word-bank">{pool.map(word => <button className="word" key={word} draggable={!busy && !team.flip}
       disabled={busy || team.flip} aria-pressed={selected === word} onClick={() => setSelected(word)}
       onDragStart={event => event.dataTransfer.setData('text/plain', word)}>{word}</button>)}</div>
@@ -422,8 +470,9 @@ function Admin({ data, now, busy, send }) {
           const completed = t.approval ? 12 : t.stage - 1;
           return <tr key={t.id}>
             <th>{t.teamName ?? '—'}<br /><small>{t.name}, {setLabel(t.set)}, {t.claimed ? 'laptop connected' : 'desk free'}</small></th>
-            <td>{completed}/13 · <span className="clock">{t.startedAt === null ? 'not started' : timecode((t.cluesDoneAt ?? now) - t.startedAt)}</span>
-              <br /><small>{t.approval ? 'Waiting for your password at their desk' : t.finishedAt ? 'Sentence solved' : t.cluesDoneAt ? 'Clock stopped · on sentence' : t.startedAt ? 'Clock running' : ''}</small></td>
+            <td>{completed}/13 · <span className="clock">{t.startedAt === null ? 'not started' : timecode(clockOf(t, now))}</span>
+              <br /><small>{t.startedAt === null ? '' : t.approval || (t.stage === 7 && t.status === 'running') ? 'Waiting for the coordinator code'
+                : t.cancelledBy ? 'Cancelled by coordinator' : statusText[t.status]}</small></td>
             <td>{t.hearts} / {t.totalWrong}
               {t.until > now && <small className="block">Locked {Math.ceil((t.until - now) / 1000)}s</small>}
               {!!t.attempts.length && <details><summary>Attempts</summary><ul>{[...t.attempts].reverse().map((attempt, i) =>
@@ -432,11 +481,24 @@ function Admin({ data, now, busy, send }) {
             <td>{t.hidden} {!!t.tabs.length && <details><summary>History</summary><ul>{[...t.tabs].reverse().map((at, i) =>
               <li key={i}>{new Date(at).toLocaleTimeString()}</li>)}</ul></details>}</td>
             <td className="actions">{t.flip && <button disabled={busy} onClick={() => send('clear-flip', null, t.id)}>Verify bottle flip</button>}
-              {t.claimed && <button className="quiet" disabled={busy} onClick={() => send('release', null, t.id)}>Release desk</button>}
-              {!t.flip && !t.claimed && '—'}</td>
+              {t.claimed && t.status === 'running' && <button className="quiet" disabled={busy} onClick={() => send('release', null, t.id)}>Release laptop</button>}
+              <DeskAction team={t} busy={busy} send={send} /></td>
           </tr>;
         })}</tbody>
       </table>
     </div></section>
   </>;
+}
+
+// Cancel stops a running team (clock stops, desk freed, record kept). Reset wipes a stopped desk for a new team.
+function DeskAction({ team, busy, send }) {
+  const [sure, setSure] = useState(false);
+  const running = team.startedAt !== null && team.status === 'running';
+  const action = running ? 'cancel' : team.startedAt !== null ? 'reset' : null;
+  if (!action) return null;
+  const label = action === 'cancel' ? 'Cancel team' : 'Reset desk';
+  return sure ? <span className="confirm"><button className="danger" disabled={busy} onClick={async () => { await send(action, null, team.id); setSure(false); }}>
+    {action === 'cancel' ? 'Yes, stop their clock' : 'Yes, wipe this desk'}</button>
+    <button className="quiet" disabled={busy} onClick={() => setSure(false)}>No</button></span>
+    : <button className="quiet" disabled={busy} onClick={() => setSure(true)}>{label}</button>;
 }

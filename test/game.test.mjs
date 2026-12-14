@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomInt } from 'node:crypto';
 import { createGame, play, publicGame, circuitTargets, rankings, elapsed } from '../lib/game.mjs';
 import { roster } from '../lib/roster.mjs';
-import { questions, quizStages, digitalRoot } from '../lib/questions.mjs';
+import { questions, quizStages, isCorrect } from '../lib/questions.mjs';
 import { evaluateCircuit, gateOptions, slide, solved, shuffledBoard } from '../lib/puzzles.mjs';
 
 const accounts = [{ id: 'TEAM01', number: 1, name: 'Odd' }, { id: 'TEAM02', number: 2, name: 'Even' }];
@@ -40,34 +40,6 @@ test('vault shuffles are permutations, unsolved and solvable; moves cannot wrap 
   assert.equal(slide([1, 2, 0, 3, 4, 5, 6, 7, 8], 3), null);
 });
 
-test('office matching clues admit exactly one arrangement for each case', () => {
-  const positions = Object.fromEntries;
-  const indexed = tuple => positions(tuple.map((value, i) => [value, i]));
-  const valid = (values, matches) => permutations(values).filter(tuple => matches(indexed(tuple)));
-  const time = valid(['HR', 'Finance', 'Marketing', 'IT'], x =>
-    x.HR === 3 && x.Finance < x.Marketing && x.Marketing + 1 === x.IT);
-  assert.deepEqual(time, [['Finance', 'Marketing', 'IT', 'HR']]);
-  const rooms = valid(['Alpha', 'Beta', 'Gamma', 'Delta'], x =>
-    x.Alpha === time[0].indexOf('Marketing') && x.Beta === 0 && x.Delta + 1 === x.Gamma);
-  assert.deepEqual(rooms, [['Beta', 'Alpha', 'Delta', 'Gamma']]);
-  const people = valid(['Ren', 'Jules', 'Lee', 'Mo'], x => x.Mo === 3 && x.Jules + 1 === x.Lee && x.Ren < x.Jules);
-  const carts = valid(['Blue', 'Red', 'Green', 'Silver'], x => x.Blue < x.Green &&
-    x.Red + 1 === x.Silver && x.Green > x.Silver && Math.abs(x.Blue - x.Silver) !== 1);
-  assert.deepEqual(people, [['Ren', 'Jules', 'Lee', 'Mo']]);
-  assert.deepEqual(carts, [['Blue', 'Red', 'Silver', 'Green']]);
-  const hours = valid(['mugs', 'paper', 'toner', 'badges'], x => x.badges === 3 && x.paper + 1 === x.toner && x.mugs < x.paper);
-  const crates = valid(['Ash', 'Birch', 'Cedar', 'Elm'], x => x.Ash === 0 && x.Birch === hours[0].indexOf('paper') && x.Cedar > x.Elm);
-  assert.deepEqual(hours, [['mugs', 'paper', 'toner', 'badges']]);
-  assert.deepEqual(crates, [['Ash', 'Birch', 'Elm', 'Cedar']]);
-  const files = ['Research', 'Finance', 'Marketing', 'Operations'];
-  const destinations = permutations(files).filter(folders => {
-    const x = positions(files.map((file, i) => [file, folders[i]]));
-    return files.every(file => x[file] !== file) && x.Marketing !== 'Finance' && x.Marketing !== 'Research' &&
-      x.Finance !== 'Marketing' && x[x.Research] === 'Research';
-  });
-  assert.deepEqual(destinations, [['Finance', 'Research', 'Operations', 'Marketing']]);
-});
-
 test('circuit diagnostics admit exactly one legal placement (out of 2,916)', () => {
   const combinations = gateOptions.reduce((list, options) => list.flatMap(gates => options.map(gate => [...gates, gate])), [[]]);
   assert.equal(combinations.length, 2916);
@@ -76,18 +48,11 @@ test('circuit diagnostics admit exactly one legal placement (out of 2,916)', () 
   assert.deepEqual(evaluateCircuit(circuit), Array(8).fill(1));
 });
 
-test('two-team competition verifies all 20 numeric solutions, passages, the coordinator gate and ranking', () => {
-  const answers = {
-    A: [parseInt('101101', 2), 23, (150 + 250) / (150 / 15), 45,
-      2 * 4 + 3 * 5 + 4 * 6 + 4 + Math.max(0, 2 - 6 + 4 - 3),
-      34, Math.round(168 / (84 / 42 + 84 / 21 + 24 / 60)), 41, 1 * 2 + 0 * 3 + 1 * 4 - 2, parseInt('157', 8)],
-    B: [20 * 500 - 15 * 650, (60 - 50) + (90 - 75), 34, parseInt('2F', 16),
-      45, 11, 4 * 10 - 2 * 5 - 3 * 2, 23, 40 * 3 / 5 * (30 / 40) ** 2 * 100, 5 * 1024 * 8]
-  };
+test('two-team competition: every answer, both coordinator checkpoints, the circuit, the sentence and ranking', () => {
   const game = createGame(accounts, 1000, () => shuffledBoard(randomInt));
   let now = 1234;
   function run(who, action, stage, value, teamId) {
-    return play(game, who, { action, stage, value, teamId }, now++, { verifyCoordinator: password => password === 'coordinator-pass' });
+    return play(game, who, { action, stage, value, teamId }, now++, { verifyCoordinator: (password, gate) => password === (gate === 'seven' ? 'test-gate-seven' : 'test-gate-twelve') });
   }
   assert.equal(run('TEAM01', 'slide', 1, 4).status, 409);
   const clockIn = (id, claim, teamName) => play(game, id, { action: 'clock-in', value: claim, teamName }, now++);
@@ -108,41 +73,38 @@ test('two-team competition verifies all 20 numeric solutions, passages, the coor
     for (const [i, stage] of quizStages.entries()) {
       if (stage === 8) {
         if (team.set === 'B') buyPuzzleClue(7);
-        assert.equal(run(id, 'network', 7, 'GOLD42TICKET').status, 409);
-        for (const code of ['GOLD', '42', 'TICKET']) assert.equal(run(id, 'node', 7, code).status, 200);
-        assert.equal(run(id, 'network', 7, 'GOLD42TICKET').status, 200);
-        assert.equal(team.stage, 8, 'challenge 7 needs no coordinator approval');
-        assert.equal(team.approval, null);
+        assert.equal(run(id, 'coordinator', 7, 'test-gate-twelve').status, 400, 'each checkpoint has its own code');
+        now = team.gateAfter;
+        assert.equal(run(id, 'coordinator', 7, 'test-gate-seven').status, 200);
+        assert.equal(team.stage, 8);
+        assert.equal(team.words.at(-1), 'I');
       }
       const question = questions[team.set][stage];
-      const expected = answers[team.set][i];
-      const root = 1 + ((expected - 1) % 9);
       const view = publicGame(game, id, now);
-      assert.equal(view.question.passage.length, 10);
       assert.deepEqual(view.question.clues, []);
-      assert.equal('number' in view.question, false);
+      assert.equal('answers' in view.question, false, 'answers never reach the browser');
       assert.equal('reward' in view.question, false);
-      assert.equal(question.index, root);
-      assert.equal(digitalRoot(expected), root);
-      assert.equal(question.passage[root - 1], questions.A[stage].passageWord);
       assert.equal(question.reward, questions.A[stage].reward);
-      const result = run(id, 'quiz', stage, expected >= 1000 ? expected.toLocaleString('en-US') : String(expected));
+      const value = question.options ? question.answers[0] : question.answers[0];
+      const result = run(id, 'quiz', stage, value);
       assert.equal(result.status, 200, `${team.set}/${stage}: ${result.message}`);
-      assert.ok(result.message.includes(question.passage[root - 1]));
+      assert.ok(result.message.includes(question.reward));
     }
     assert.equal(rankings(game, now).find(row => row.id === id).completed, 12);
     assert.equal(team.approval, 'coordinator');
     assert.equal(run(id, 'heart', 12).status, 409);
     const wrongBefore = team.totalWrong;
-    assert.equal(run(id, 'coordinator', 12, 'guess').status, 400);
-    assert.equal(run(id, 'coordinator', 12, 'coordinator-pass').status, 429);
+    assert.equal(run(id, 'coordinator', 12, 'test-gate-seven').status, 400);
+    assert.equal(run(id, 'coordinator', 12, 'test-gate-twelve').status, 429);
     assert.equal(team.totalWrong, wrongBefore, 'coordinator typos are not team mistakes');
     now = team.gateAfter;
-    assert.equal(run(id, 'coordinator', 12, 'coordinator-pass').status, 200);
+    assert.equal(run(id, 'coordinator', 12, 'test-gate-twelve').status, 200);
     assert.equal(team.stage, 13);
     if (team.set === 'B') {
       buyPuzzleClue(13);
-      assert.equal(run(id, 'heart', 13).changed, false);
+      assert.equal(team.hearts, 0);
+      assert.equal(run(id, 'heart', 13).status, 200, 'out of hearts: the clue is timed instead');
+      assert.equal(team.clueAt - (now - 1), 30000);
       assert.equal(publicGame(game, id, now).puzzleClues.length, 1);
     }
     assert.equal(run(id, 'circuit', 13, Array(8).fill('AND')).status, 400);
@@ -164,9 +126,6 @@ test('two-team competition verifies all 20 numeric solutions, passages, the coor
   assert.equal(publicGame(game, 'admin', now).winner, 'TEAM02', 'shortest clock among finishers wins');
   const [one, two] = [game.teams.TEAM01, game.teams.TEAM02];
   one.cluesDoneAt = one.startedAt + elapsed(two, now);
-  one.hearts = two.hearts + 1;
-  assert.equal(rankings(game, now)[0].id, 'TEAM01', 'equal clocks: more hearts wins');
-  one.hearts = two.hearts;
   two.totalWrong = one.totalWrong + 1;
   assert.equal(rankings(game, now)[0].id, 'TEAM01', 'then fewer wrong answers');
 });
@@ -182,35 +141,86 @@ test('server lockouts escalate, clues unlock progressively, and the next quiz re
     assert.equal(run('quiz', '1').status, 400);
     assert.equal(team.until - now, seconds * 1000);
     assert.equal(team.clues, Math.min(2, Math.max(0, i - 1)));
-    assert.equal(run('quiz', '45').status, 429);
+    assert.equal(run('quiz', 'A').status, 429);
     now = team.until;
   }
   assert.equal(run('heart').changed, false);
-  assert.equal(run('quiz', '45').status, 200);
+  assert.equal(run('quiz', 'A').status, 200);
   assert.deepEqual([team.stage, team.wrong, team.until, team.clues], [3, 0, 0, 0]);
   assert.equal(run('heart').status, 200);
   assert.deepEqual([team.hearts, team.clues], [2, 1]);
   team.hearts = 0;
   assert.equal(run('quiz', '1').status, 400);
-  assert.equal(team.clues, 2);
+  assert.equal(team.clues, 1, 'a wrong answer alone does not open a clue until the third miss');
 });
 
-test('train, drone, and mixture each reveal only the clue purchased', () => {
-  const game = createGame(accounts, 0);
-  for (const team of Object.values(game.teams)) team.startedAt = 1;
-  for (const [id, stage] of [['TEAM01', 4], ['TEAM01', 9], ['TEAM02', 11]]) {
-    const team = game.teams[id];
-    Object.assign(team, { stage, hearts: 3, clues: 0 });
-    const command = { action: 'heart', stage };
-    const view = () => publicGame(game, id, 1000).question.clues;
-    assert.deepEqual(view(), []);
-    assert.equal(play(game, id, command, 1000).status, 200);
-    assert.equal(view().length, 1);
-    assert.equal(play(game, id, command, 1001).status, 200);
-    assert.equal(view().length, 2);
-    assert.notEqual(view()[0], view()[1]);
-    assert.equal(team.hearts, 1);
+test('both sheets have 10 class-10 questions, 5 easy and 5 hard, each with two clues and a checkable answer', () => {
+  for (const set of ['A', 'B']) {
+    const sheet = quizStages.map(stage => questions[set][stage]);
+    assert.equal(sheet.length, 10);
+    assert.equal(sheet.filter(question => question.level === 'easy').length, 5);
+    assert.deepEqual(sheet.slice(0, 5).map(question => question.level), Array(5).fill('easy'));
+    for (const question of sheet) {
+      assert.equal(question.clues.length, 2);
+      assert.ok(isCorrect(question, question.answers[0]), `${set}: ${question.prompt}`);
+      assert.ok(isCorrect(question, ` ${question.answers[0].toUpperCase()} `), 'case and spaces are ignored');
+      assert.equal(isCorrect(question, 'definitely wrong'), false);
+      if (question.options) assert.ok(question.options.some(option => isCorrect(question, option.text)));
+    }
+    const categories = sheet.map(question => question.category.split(' ')[0]);
+    for (const kind of ['Technical', 'Maths', 'Commerce', 'Games']) assert.equal(categories.filter(c => c === kind).length, 2, `${set} ${kind}`);
   }
+  assert.ok(isCorrect(questions.A[10], '46,000'), 'thousands separators are fine');
+});
+
+test('timed clues after the free hearts wait 30 s, 1 min, 1 min 30 s, then 2 min each', () => {
+  const game = createGame(accounts.slice(0, 1), 0);
+  const team = game.teams.TEAM01;
+  team.startedAt = 1;
+  let now = 1000;
+  const heart = () => play(game, team.id, { action: 'heart', stage: team.stage }, now);
+  const waits = [];
+  for (let round = 0; round < 6; round++) {
+    Object.assign(team, { stage: 2 + (round % 2) * 7, clues: 0, clueAt: 0 });
+    if (round === 0) {
+      for (let i = 0; i < 2; i++) assert.equal(heart().message, 'Clue unlocked.');
+      team.clues = 0;
+      assert.equal(heart().message, 'Clue unlocked.');
+      assert.equal(team.hearts, 0);
+      team.clues = 0;
+    }
+    assert.equal(heart().status, 200);
+    waits.push(team.clueAt - now);
+    assert.equal(heart().status, 409, 'one clue at a time');
+    assert.deepEqual(publicGame(game, team.id, team.clueAt - 1).question.clues, []);
+    now = team.clueAt;
+    assert.equal(publicGame(game, team.id, now).question.clues.length, 1, 'the clue opens on time');
+  }
+  assert.deepEqual(waits, [30000, 60000, 90000, 120000, 120000, 120000]);
+});
+
+test('the round lasts 90 minutes; teams can withdraw; the coordinator can cancel and reset a desk', () => {
+  const game = createGame(roster, 0);
+  play(game, 'JIM', { action: 'clock-in', value: 'a', teamName: 'Pranksters' }, 0);
+  assert.equal(publicGame(game, 'JIM', 60 * 60000).team.status, 'running');
+  assert.equal(play(game, 'JIM', { action: 'slide', stage: 1, value: 8 }, 90 * 60000).status, 409);
+  assert.equal(elapsed(game.teams.JIM, 200 * 60000), 90 * 60000, 'the clock caps at 90 minutes');
+  assert.equal(rankings(game, 200 * 60000)[0].status, 'timeout');
+
+  play(game, 'PAM', { action: 'clock-in', value: 'b', teamName: 'Art School' }, 1000);
+  assert.equal(play(game, 'PAM', { action: 'withdraw' }, 61000).status, 200);
+  assert.equal(elapsed(game.teams.PAM, 999999), 60000);
+  assert.equal(play(game, 'PAM', { action: 'heart', stage: 1 }, 62000).status, 409);
+
+  play(game, 'KEVIN', { action: 'clock-in', value: 'c', teamName: 'Chili' }, 0);
+  assert.equal(play(game, 'admin', { action: 'reset', teamId: 'KEVIN' }, 10).status, 409, 'cancel before reset');
+  assert.equal(play(game, 'admin', { action: 'cancel', teamId: 'KEVIN' }, 20).status, 200);
+  assert.equal(game.teams.KEVIN.claimedBy, null);
+  assert.equal(play(game, 'KEVIN', { action: 'clock-in', value: 'd', teamName: 'Again' }, 30).status, 409);
+  assert.equal(play(game, 'admin', { action: 'reset', teamId: 'KEVIN' }, 40).status, 200);
+  assert.equal(game.teams.KEVIN.startedAt, null);
+  assert.equal(play(game, 'KEVIN', { action: 'clock-in', value: 'd', teamName: 'Again' }, 50).status, 200);
+  assert.equal(game.teams.KEVIN.teamName, 'Again');
 });
 
 test('Round 1 roster has 16 fixed Office desks split across both question sets', () => {

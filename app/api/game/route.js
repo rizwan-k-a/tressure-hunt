@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { play, publicGame } from '../../../lib/game.mjs';
 import { coordinatorUsername } from '../../../lib/roster.mjs';
 import { randomUUID } from 'node:crypto';
-import { authenticate, commitGame, findEvent, isCoordinatorPassword, loadGame, readSession, sessionFor } from '../../../lib/storage.mjs';
+import { authenticate, commitGame, findEvent, isGatePassword, loadGame, readSession, sessionFor } from '../../../lib/storage.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -84,7 +84,7 @@ export async function POST(req) {
   }
 }
 
-const verifyCoordinator = password => isCoordinatorPassword(password);
+const verifyCoordinator = (password, gate) => isGatePassword(password, gate);
 
 async function run(actor, command, id, allowed) {
   try {
