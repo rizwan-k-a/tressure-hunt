@@ -14,7 +14,8 @@ const rules = [
   'You have 90 minutes. Your clock starts when you clock in and stops when all 13 challenges are done.',
   'You start with 3 hearts. A heart opens a clue straight away (2 clues per challenge).',
   'Out of hearts? You can still ask for a clue. It opens after 30 s, then 1 min, 1 min 30 s, and 2 min each time after that.',
-  'A wrong answer locks you out for 30 s, rising to 2 min. No skipping.',
+  'Every case file has a passage. Your answer gives a number (add its digits, or use the number on the right option); type that word of the passage.',
+  'A wrong answer or a failed circuit test locks you out for 30 s, rising to 2 min. No skipping.',
   'Challenges 1 to 7 are open in any order. Tap a number above to switch.',
   'Challenge 7: find the key and type it in. That opens challenges 8 to 12, in any order.',
   'Finish all 12 to open challenge 13, the logic-gate circuit. Light every bulb to open the final sentence.',
@@ -342,30 +343,6 @@ function HeartClues({ clues, team, now, busy, send, total = 2 }) {
   </>;
 }
 
-function SelectAnswer({ options, disabled, send }) {
-  const [value, setValue] = useState('');
-  return <form className="answer" onSubmit={event => { event.preventDefault(); send('quiz', value); }}>
-    <label>Choose one<select value={value} disabled={disabled} required onChange={event => setValue(event.target.value)}>
-      <option value="" disabled>Pick an answer</option>
-      {options.map(option => <option key={option.key} value={option.key}>{option.text}</option>)}
-    </select></label>
-    <button className="primary" disabled={disabled || !value}>Submit answer</button>
-  </form>;
-}
-
-function TickAnswer({ options, disabled, send }) {
-  const [picked, setPicked] = useState([]);
-  const toggle = key => setPicked(previous => previous.includes(key) ? previous.filter(item => item !== key) : [...previous, key]);
-  return <form className="answer" onSubmit={event => { event.preventDefault(); send('quiz', [...picked].sort().join('+')); }}>
-    <fieldset className="ticks"><legend>Tick every correct one (at least one)</legend>
-      {options.map(option => <label key={option.key} className="tick">
-        <input type="checkbox" checked={picked.includes(option.key)} disabled={disabled} onChange={() => toggle(option.key)} />
-        <span>{option.text}</span></label>)}
-    </fieldset>
-    <button className="primary" disabled={disabled || !picked.length}>Submit {picked.length ? `${picked.length} ticked` : 'answer'}</button>
-  </form>;
-}
-
 function Chart({ chart }) {
   const max = Math.max(...chart.bars.map(([, value]) => value));
   return <figure className="chart" aria-label={`Bar chart in ${chart.unit}`}>
@@ -398,12 +375,9 @@ function Challenge({ data, now, busy, send }) {
       {question.passage && <blockquote className="passage">{question.passage}</blockquote>}
       {heartClues}
       {seconds > 0 && <p className="notice error">Locked: {seconds} s left</p>}
-      {question.type === 'select' ? <SelectAnswer options={question.options} disabled={locked} send={send} />
-        : question.type === 'checkbox' ? <TickAnswer options={question.options} disabled={locked} send={send} />
-        : question.options ? <div className="options" role="group" aria-label="Choose an answer">{question.options.map(option =>
-        <button key={option.key} className="option" disabled={locked} onClick={() => send('quiz', option.key)}>
-          <strong>{option.key}</strong> {option.text}</button>)}</div>
-        : <Entry label="Your answer" disabled={locked} submit={value => send('quiz', value)}>Submit answer</Entry>}
+      {question.options && <ol className="numbered-options" aria-label={question.type === 'checkbox' ? 'Options: more than one may be right' : 'Options: one is right'}>
+        {question.options.map(option => <li key={option.key}><strong>{option.key}</strong> <span>{option.text}</span> <b className="option-number">{option.number}</b></li>)}</ol>}
+      <Entry label="Word from the passage" disabled={locked} submit={value => send('quiz', value)}>Submit word</Entry>
     </>;
   }
   if (team.stage === 7) {
@@ -426,38 +400,74 @@ function Challenge({ data, now, busy, send }) {
   }
   if (team.stage === 13) return <>
     {heartClues}
-    <Circuit rows={data.circuit} busy={busy} send={send} />
+    <Circuit rows={data.circuit} team={team} now={now} busy={busy} send={send} />
   </>;
   return <Sentence team={team} now={now} anchorSlots={data.anchors} busy={busy} send={send} />;
 }
 
-function Circuit({ rows, busy, send }) {
+// Final circuit layout: where each input, gate and bulb sits in the diagram.
+const nodeAt = { A: [40, 50], B: [40, 115], C: [40, 180], D: [40, 245], G1: [170, 80], G2: [170, 150], G3: [170, 220],
+  G4: [320, 105], G5: [320, 190], G6: [470, 110], G7: [470, 215], G8: [610, 160] };
+const bulbOf = [5, 6, 7];
+
+function CircuitDiagram({ gates, lit }) {
+  return <svg className="circuit-diagram" viewBox="0 0 700 290" role="img"
+    aria-label={`Circuit diagram. Bulbs: ${lit ? lit.map(on => on ? 'lit' : 'dark').join(', ') : 'not tested yet'}.`}>
+    {wiring.map(([left, right], i) => [left, right].map(source => {
+      const [x1, y1] = nodeAt[source];
+      const [x2, y2] = nodeAt[`G${i + 1}`];
+      const sx = source.startsWith('G') ? x1 + 38 : x1 + 14;
+      const mid = (sx + x2 - 38) / 2;
+      return <polyline key={`${source}-${i}`} className="wire" points={`${sx},${y1} ${mid},${y1} ${mid},${y2 + (source === left ? -8 : 8)} ${x2 - 38},${y2 + (source === left ? -8 : 8)}`} />;
+    }))}
+    {[...'ABCD'].map(wire => <g key={wire}><rect className="pin" x={nodeAt[wire][0] - 14} y={nodeAt[wire][1] - 14} width="28" height="28" />
+      <text x={nodeAt[wire][0]} y={nodeAt[wire][1] + 5} textAnchor="middle">{wire}</text></g>)}
+    {wiring.map((_, i) => {
+      const [x, y] = nodeAt[`G${i + 1}`];
+      const bulb = bulbOf.indexOf(i);
+      return <g key={i}>
+        <rect className={`gate-box ${gates[i] ? 'set' : ''}`} x={x - 38} y={y - 22} width="76" height="44" />
+        <text x={x} y={y - 4} textAnchor="middle" className="gate-id">G{i + 1}</text>
+        <text x={x} y={y + 14} textAnchor="middle" className="gate-name">{gates[i] || '?'}</text>
+        {bulb >= 0 && <g className={`bulb ${lit?.[bulb] ? 'on' : ''}`}>
+          <line className="wire" x1={x + 38} y1={y} x2={x + 52} y2={y} />
+          <circle cx={x + 64} cy={y} r="12" /><rect x={x + 58} y={y + 11} width="12" height="7" />
+        </g>}
+      </g>;
+    })}
+  </svg>;
+}
+
+function Circuit({ rows, team, now, busy, send }) {
   const [gates, setGates] = useState(Array(8).fill(''));
-  const diagnostics = evaluateCircuit(gates, circuitInputs);
+  const [lit, setLit] = useState(null);
+  const seconds = Math.max(0, Math.ceil((team.until - now) / 1000));
   function place(i, value) {
     if (!busy && gateOptions[i].includes(value)) setGates(previous => previous.map((gate, index) => i === index ? value : gate));
   }
+  async function test() {
+    setLit(bulbOf.map(i => evaluateCircuit(gates, circuitInputs)[i] === 1));
+    await send('circuit', gates);
+  }
   return <>
-    <p>Use the supplied gates to energize all three final outputs. Every diagnostic row must match. Drag a gate from the tray, or use the keyboard-friendly selectors.</p>
+    <p>Choose a gate for each of G1 to G8 so the three bulbs match every test row below. Testing only shows the bulbs for the first row, and a failed test locks the board for a while, so think before you test.</p>
+    <CircuitDiagram gates={gates} lit={lit} />
     <div className="word-bank">{['AND', 'XOR', 'NAND', 'OR', 'NOR'].map(gate =>
       <span className="word" key={gate} draggable={!busy} onDragStart={event => event.dataTransfer.setData('text/plain', gate)}>{gate}</span>)}</div>
     <div className="circuit">{[[0, 1, 2], [3, 4], [5, 6, 7]].map((group, stage) =>
-      <fieldset key={stage}><legend>Stage {stage + 1}</legend>{group.map(i => <label key={i} className="gate"
+      <fieldset key={stage}><legend>Layer {stage + 1}</legend>{group.map(i => <label key={i} className="gate"
         onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); place(i, event.dataTransfer.getData('text/plain')); }}>
-        {`G${i + 1} · ${wiring[i].join(', ')} → ${diagnostics[i] ?? '–'}`}
+        {`G${i + 1} takes ${wiring[i].join(' and ')}`}
         <select disabled={busy} value={gates[i]} onChange={event => place(i, event.target.value)}>
           <option value="" disabled>Choose gate</option>{gateOptions[i].map(gate => <option key={gate}>{gate}</option>)}
         </select></label>)}</fieldset>)}</div>
-    <details open><summary>Diagnostic targets</summary><div className="scroll">
-      <table><thead><tr><th>A B C D</th>{wiring.map((_, i) => <th key={i}>G{i + 1}</th>)}</tr></thead>
-      <tbody>{rows.map(({ input, output }) => {
-        const live = evaluateCircuit(gates, input);
-        return <tr key={input.join('')}><th>{input.join(' ')}</th>{output.map((bit, i) =>
-          <td key={i} className={live[i] == null ? '' : live[i] === bit ? 'match' : 'miss'}
-            aria-label={`Target ${bit}, current ${live[i] ?? 'not set'}`}>{bit}</td>)}</tr>;
-      })}</tbody></table>
+    <details open><summary>Test rows: switches A to D and the bulbs they must give</summary><div className="scroll">
+      <table><thead><tr><th>A B C D</th><th>Bulb G6</th><th>Bulb G7</th><th>Bulb G8</th></tr></thead>
+      <tbody>{rows.map(({ input, bulbs }) => <tr key={input.join('')}><th>{input.join(' ')}</th>
+        {bulbs.map((bit, i) => <td key={i} aria-label={bit ? 'lit' : 'dark'}>{bit ? '● lit' : '○ dark'}</td>)}</tr>)}</tbody></table>
     </div></details>
-    <button className="primary" disabled={busy || gates.some(gate => !gate)} onClick={() => send('circuit', gates)}>Test circuit</button>
+    {seconds > 0 && <p className="notice error">Board locked: {seconds} s left</p>}
+    <button className="primary" disabled={busy || seconds > 0 || gates.some(gate => !gate)} onClick={test}>Test circuit</button>
   </>;
 }
 
