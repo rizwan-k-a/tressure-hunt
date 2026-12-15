@@ -35,7 +35,7 @@ test('palette defines the radius scale: buttons 8px, cards 14px, surfaces 24px, 
 test('both themes define every role', () => {
   const palette = stripComments(read('app/design/palette.css'));
   const light = palette.slice(palette.indexOf(':root.theme-light'));
-  for (const role of ['canvas', 'card', 'raised', 'overlay', 'line', 'ink', 'head', 'muted', 'accent', 'fill', 'on-fill', 'glass']) {
+  for (const role of ['wave-1', 'wave-4', 'canvas', 'card', 'raised', 'overlay', 'line', 'ink', 'head', 'muted', 'accent', 'fill', 'on-fill', 'glass']) {
     assert.match(palette, new RegExp(`--${role}:`), `dark --${role}`);
     assert.match(light, new RegExp(`--${role}:`), `light --${role}`);
   }
@@ -43,7 +43,7 @@ test('both themes define every role', () => {
 
 test('font stacks still resolve when the webfont variables are missing', () => {
   const palette = read('app/design/palette.css');
-  for (const name of ['serif', 'sans']) assert.match(palette, new RegExp(`var\\(--font-${name}, [^)]+\\)`));
+  for (const name of ['pixel', 'sans']) assert.match(palette, new RegExp(`var\\(--font-${name}, [^)]+\\)`));
 });
 
 test('raw colours appear only in the palette', () => {
@@ -79,10 +79,10 @@ test('no gradients in CSS', () => {
   for (const file of cssFiles('app')) assert.doesNotMatch(read(file), /gradient\(/, file);
 });
 
-test('layout loads Fraunces and Inter from Google fonts', () => {
+test('layout loads the pixel font and Inter from Google fonts', () => {
   const layout = read('app/layout.js');
   assert.match(layout, /from 'next\/font\/google'/);
-  for (const part of ['Fraunces(', 'Inter(', "weight: ['400', '500']", '--font-serif', '--font-sans', './design/stages.css']) {
+  for (const part of ['Pixelify_Sans(', 'Inter(', '--font-pixel', '--font-sans', './design/stages.css']) {
     assert.ok(layout.includes(part), `layout.js should include ${part}`);
   }
 });
@@ -104,4 +104,11 @@ test('poster folders exist for every stage', () => {
   for (const dir of ['conference', 'watercooler', 'rooftop', 'blinds']) {
     assert.ok(existsSync(join(root, 'public/posters', dir)), `public/posters/${dir}`);
   }
+});
+
+test('backdrop layers sit behind the page and stop for reduced motion', () => {
+  const css = read('app/style.css');
+  assert.match(css, /\.chroma-waves \{[^}]*z-index: -2/);
+  assert.match(css, /\.pixel-field \{[^}]*z-index: -1/);
+  assert.match(css, /\.px-float, \.px-sway \{ animation: none; \}/);
 });

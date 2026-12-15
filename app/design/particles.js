@@ -1,0 +1,103 @@
+'use client';
+// Particle text: the title drawn as a grid of dots in a green-blue-pink-purple sweep.
+// Dots fly in on load and scatter away from the pointer, then spring back. Plain canvas, no dependencies.
+import { useEffect, useRef } from 'react';
+
+export function ParticleText({ text, className = '' }) {
+  const canvas = useRef(null);
+  useEffect(() => {
+    const el = canvas.current;
+    if (!el) return;
+    const ctx = el.getContext('2d');
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let dots = [];
+    let frame = 0;
+    let pointer = { x: -1e4, y: -1e4 };
+    let alive = true;
+
+    function build() {
+      const ratio = devicePixelRatio || 1;
+      const width = el.clientWidth;
+      const height = el.clientHeight;
+      el.width = Math.round(width * ratio);
+      el.height = Math.round(height * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      const style = getComputedStyle(el);
+      const family = style.getPropertyValue('--particle-font').trim() || 'sans-serif';
+      const stops = ['--dot-1', '--dot-2', '--dot-3', '--dot-4'].map(name => style.getPropertyValue(name).trim() || '#888');
+      // Fit the text to the canvas, then sample it on a grid.
+      const probe = document.createElement('canvas').getContext('2d');
+      let size = height * .92;
+      probe.font = `700 ${size}px ${family}`;
+      const measured = probe.measureText(text).width;
+      if (measured > width * .98) size *= (width * .98) / measured;
+      const off = document.createElement('canvas');
+      off.width = Math.ceil(width);
+      off.height = Math.ceil(height);
+      const o = off.getContext('2d');
+      o.font = `700 ${size}px ${family}`;
+      o.textBaseline = 'middle';
+      o.fillStyle = '#000';
+      o.fillText(text, 0, height / 2);
+      const pixels = o.getImageData(0, 0, off.width, off.height).data;
+      const step = Math.max(4, Math.round(size / 26));
+      const textWidth = Math.min(width, o.measureText(text).width);
+      const gradient = ctx.createLinearGradient(0, 0, textWidth, 0);
+      stops.forEach((colour, i) => gradient.addColorStop(i / (stops.length - 1), colour));
+      dots = [];
+      for (let y = 0; y < off.height; y += step) {
+        for (let x = 0; x < off.width; x += step) {
+          if (pixels[(y * off.width + x) * 4 + 3] > 128) {
+            dots.push({ hx: x, hy: y, x: still ? x : Math.random() * width, y: still ? y : Math.random() * height, vx: 0, vy: 0 });
+          }
+        }
+      }
+      return { width, height, step, gradient };
+    }
+
+    let view = null;
+    function draw() {
+      if (!alive) return;
+      const { width, height, step, gradient } = view;
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = gradient;
+      let moving = false;
+      const radius = step * 7;
+      for (const d of dots) {
+        const dx = d.x - pointer.x;
+        const dy = d.y - pointer.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < radius && dist > 0) {
+          const push = (1 - dist / radius) * 2.4;
+          d.vx += (dx / dist) * push;
+          d.vy += (dy / dist) * push;
+        }
+        d.vx = (d.vx + (d.hx - d.x) * .06) * .82;
+        d.vy = (d.vy + (d.hy - d.y) * .06) * .82;
+        d.x += d.vx;
+        d.y += d.vy;
+        if (Math.abs(d.vx) + Math.abs(d.vy) > .02 || Math.abs(d.hx - d.x) > .3) moving = true;
+        ctx.fillRect(d.x, d.y, step * .62, step * .62);
+      }
+      if (moving && !still) frame = requestAnimationFrame(draw);
+      else frame = 0;
+    }
+    const wake = () => { if (!frame) frame = requestAnimationFrame(draw); };
+    const move = event => {
+      const box = el.getBoundingClientRect();
+      pointer = { x: event.clientX - box.left, y: event.clientY - box.top };
+      if (!still) wake();
+    };
+    const leave = () => { pointer = { x: -1e4, y: -1e4 }; wake(); };
+    const start = () => { view = build(); wake(); };
+    (document.fonts?.ready ?? Promise.resolve()).then(() => alive && start());
+    const resize = new ResizeObserver(() => { if (view && Math.abs(el.clientWidth - view.width) > 2) start(); });
+    resize.observe(el);
+    const theme = new MutationObserver(() => { if (view) { const keep = dots; view = build(); dots = keep; wake(); } });
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerleave', leave);
+    return () => { alive = false; cancelAnimationFrame(frame); resize.disconnect(); theme.disconnect(); el.removeEventListener('pointermove', move); el.removeEventListener('pointerleave', leave); };
+  }, [text]);
+  return <canvas ref={canvas} className={`particle-text ${className}`} aria-hidden="true" />;
+}

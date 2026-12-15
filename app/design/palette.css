@@ -1,4 +1,4 @@
-/* Literary-journal tokens. The only file allowed to hold raw colour values. See DESIGN.md. */
+/* Pixel journal tokens. The only file allowed to hold raw colour values. See DESIGN.md. */
 :root {
   color-scheme: dark;
 
@@ -41,18 +41,37 @@
   --sage: #9CC5A1;
   --moss: #5E9E7E;
   --pine: #2F6B5A;
-  --day-top: #0A6FA8;
-  --day-mid: #3A9DD0;
-  --day-low: #A9DBF1;
-  --sun: #FFE7A3;
-  --cloud: #FFFFFF;
-  --dusk-top: #17172A;
-  --dusk-mid: #4A3557;
-  --dusk-low: #E08452;
-  --moon: #F4E3B5;
-  --hill-far: #4B3A55;
-  --hill-mid: #2E2840;
-  --hill-near: #1A1724;
+  /* Chroma waves behind every page (night journal); the light set is below */
+  --wave-night-1: #07060B;
+  --wave-night-2: #2A1A55;
+  --wave-night-3: #6B4FC8;
+  --wave-night-4: #EDE6FF;
+  --wave-day-1: #F3EFFF;
+  --wave-day-2: #D6C8F7;
+  --wave-day-3: #9C82E2;
+  --wave-day-4: #FFFFFF;
+
+  /* Particle title sweep: green, blue, pink, purple */
+  --dot-green: #2EE59D;
+  --dot-blue: #2D9CDB;
+  --dot-pink: #E8347A;
+  --dot-purple: #9B3FD9;
+
+  /* Pixel-art props */
+  --px-yellow: #F4C430;
+  --px-orange: #E8833A;
+  --px-brown: #7A4A2A;
+  --px-green: #5FA055;
+  --px-leaf: #3E7D45;
+  --px-pink: #E58FB0;
+  --px-white: #FFFFFF;
+  --px-silver: #A9B3BC;
+  --px-red: #D2483C;
+  --px-mug: #41A1CF;
+  --px-coffee: #6B4126;
+  --px-note: #F7E27A;
+  --px-lilac: #B49CF0;
+  --px-ink: #282834;
 
   /* Painting aliases used by stage plates and the landscape */
   --cyan: var(--sky);
@@ -62,16 +81,17 @@
   --steel: var(--lake);
   --navy: var(--twilight);
 
-  /* Hero painting: day by default (light), dusk in the night journal */
-  --sky-top: var(--dusk-top);
-  --sky-mid: var(--dusk-mid);
-  --sky-low: var(--dusk-low);
-  --orb: var(--moon);
-  --cloud-tint: var(--dusk-low);
-  --hill-1: var(--hill-far);
-  --hill-2: var(--hill-mid);
-  --hill-3: var(--hill-near);
-  --window: var(--flame);
+  /* Theme-driven art */
+  --wave-1: var(--wave-night-1);
+  --wave-2: var(--wave-night-2);
+  --wave-3: var(--wave-night-3);
+  --wave-4: var(--wave-night-4);
+  --dot-1: var(--dot-green);
+  --dot-2: var(--dot-blue);
+  --dot-3: var(--dot-pink);
+  --dot-4: var(--dot-purple);
+  --sand: var(--flame);
+  --sand-dark: var(--ember);
   --on-painting: var(--parchment);
 
   /* Roles: night journal */
@@ -97,6 +117,7 @@
   --highlight: var(--flame);
   --on-highlight: var(--dusk);
   --glass: rgba(28, 28, 37, .62);
+  --panel-glass: rgba(28, 28, 37, .84);
   --glass-edge: rgba(254, 255, 252, .16);
 
   /* Structure */
@@ -105,7 +126,6 @@
   --shadow-soft: 0 2px 6px rgba(0, 0, 0, .35);
   --shadow-lift: 0 12px 32px rgba(0, 0, 0, .45);
   --shadow-hard: var(--shadow-soft); /* legacy name */
-  --text-glow: 0 1px 14px rgba(0, 0, 0, .18);
   --r-chip: 4px;
   --r-button: 8px;
   --r-card: 14px;
@@ -113,7 +133,8 @@
   --r-pill: 50px;
 
   /* Type: next/font variables first, then system fallbacks for offline LAN play */
-  --display: var(--font-serif, Georgia), Georgia, "Times New Roman", serif;
+  --display: var(--font-pixel, "Courier New"), "Courier New", monospace;
+  --particle-font: var(--font-pixel, "Courier New"), "Courier New", monospace;
   --sans: var(--font-sans, "Helvetica Neue"), "Helvetica Neue", Helvetica, Arial, sans-serif;
   --mono: var(--font-sans, "Helvetica Neue"), "Helvetica Neue", Helvetica, Arial, sans-serif; /* numbers: Inter with tabular figures */
 
@@ -129,15 +150,11 @@
 /* Set 1 and anyone who switches to Light: the parchment journal under a daytime sky. */
 :root.theme-light {
   color-scheme: light;
-  --sky-top: var(--day-top);
-  --sky-mid: var(--day-mid);
-  --sky-low: var(--day-low);
-  --orb: var(--sun);
-  --cloud-tint: var(--cloud);
-  --hill-1: var(--sage);
-  --hill-2: var(--moss);
-  --hill-3: var(--pine);
-  --window: var(--linen);
+  --wave-1: var(--wave-day-1);
+  --wave-2: var(--wave-day-2);
+  --wave-3: var(--wave-day-3);
+  --wave-4: var(--wave-day-4);
+  --on-painting: var(--graphite);
 
   --canvas: var(--parchment);
   --card: var(--paper-white);
@@ -158,6 +175,7 @@
   --on-fill: var(--parchment);
   --danger-wash: var(--ember-wash);
   --glass: rgba(254, 255, 252, .72);
+  --panel-glass: rgba(255, 255, 255, .86);
   --glass-edge: rgba(254, 255, 252, .7);
   --shadow-soft: 0 2px 6px rgba(0, 0, 0, .08);
   --shadow-lift: 0 12px 32px rgba(23, 23, 23, .12);

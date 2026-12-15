@@ -1,9 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { circuitInputs, evaluateCircuit, gateOptions, slide, wiring } from '../lib/puzzles.mjs';
-import { HeroPainting, Landscape, Poster, Scene, sceneFor } from './design/geometry';
+import { circuitInputs, evaluateCircuit, gateOptions, wiring } from '../lib/puzzles.mjs';
+import { Landscape, Scene, sceneFor } from './design/geometry';
 import { setLabel } from '../lib/roster.mjs';
+import { SandChart } from './design/sand';
+import { PixelField } from './design/pixels';
+import { ChromaWaves } from './design/waves';
+import { ParticleText } from './design/particles';
 
 const stages = ['Picture puzzle', 'Case File 02', 'Case File 03', 'Case File 04', 'Case File 05', 'Case File 06',
   'The key', 'Case File 08', 'Case File 09', 'Case File 10', 'Case File 11',
@@ -190,6 +194,8 @@ export default function Hunt({ mode }) {
         {(team || admin) && <button className="quiet" type="button" disabled={busy} onClick={() => send('logout')}>Sign out</button>}
       </nav>
     </div></header>
+    <ChromaWaves />
+    <PixelField />
     <main className="wrap">
       {networkError && <p className="notice error" role="alert">{networkError}</p>}
       {message && !(mode === 'team' && team) && <p className={`notice ${message.error ? 'error' : ''}`} role="status">{message.text}</p>}
@@ -229,11 +235,11 @@ function Login({ mode, desks = [], round = 1, busy, send, onSet, onPick }) {
   const pick = value => { setSet(value); onSet(value); onPick?.(); };
   const free = desks.filter(item => !item.claimed).length;
   return <div className="cold-open">
-    <HeroPainting className="cold-open__art" />
     <div className="wrap entry">
       <section className="hero">
         <p className="kicker">The Sentence Hunt, Scranton edition</p>
-        <h1>Round {round}.</h1>
+        <h1 className="sr-only">Round {round}.</h1>
+        <ParticleText text={`Round ${round}.`} className="hero__title" />
         <p className="lede">Thirteen case files. One hidden sentence. Ninety minutes on a clock that starts the second you clock in, and doesn’t care how your weekend was.</p>
         <dl className="facts">
           <div><dt>Case files</dt><dd>13</dd></div>
@@ -303,10 +309,10 @@ const statusText = { finished: 'Sentence solved', withdrawn: 'Stopped', sentence
   timeout: 'Out of time', running: 'Clock running' };
 
 function Rules({ stage }) {
-  return <aside className="rules" aria-label="Round rules">
+  return <section className="panel rules" aria-label="Round rules">
     <h2>House rules</h2>
     <ol>{rules.map(rule => <li key={rule}>{rule}</li>)}</ol>
-  </aside>;
+  </section>;
 }
 
 function Team({ data, now, busy, send, message }) {
@@ -317,31 +323,45 @@ function Team({ data, now, busy, send, message }) {
   const left = team.deadline - now;
   const ended = team.status === 'withdrawn' || team.status === 'timeout';
   return <>
-    <div className="lower-third" role="group" aria-label="Your desk">
+    <header className="hud panel">
+    <div className="hud__id" role="group" aria-label="Your desk">
       <div className="chyron"><strong>{team.teamName ?? team.name}</strong><span>{team.name}’s desk, {team.set ? setLabel(team.set) : 'question set not chosen yet'}, Round {data.round}</span></div>
       <div className="team-meta">{tag(`${completed}/13 files`, 'gold')}
         {!team.stoppedAt && left > 0 && tag(`${timecode(left).slice(3)} left`, left < 600000 ? 'coral' : '')}
         <span className="hearts" aria-label={`${team.hearts} of 3 hearts`}>{'♥'.repeat(team.hearts)}{'♡'.repeat(3 - team.hearts)}</span></div>
     </div>
-    <ol className="stage-map" aria-label="Challenges">{stages.map((label, index) => {
-      const n = index + 1;
-      const state = team.done.includes(n) ? 'done' : n === team.stage ? 'current' : team.unlocked.includes(n) ? 'open' : 'locked';
-      const playable = state === 'open' && !team.finishedAt && !ended && !team.cluesDoneAt;
-      return <li key={label} title={label} className={state}>
-        {playable ? <button type="button" disabled={busy} onClick={() => send('open', n)}>
-          <span className="sr-only">Open {label}</span>{num(n)}</button>
-          : <><span className="sr-only">{label}: {state === 'done' ? 'completed' : state === 'current' ? 'current' : 'locked'}</span>
-            {state === 'done' && <span aria-hidden="true">✓ </span>}{num(n)}</>}
-      </li>;
-    })}</ol>
-    <div className="progress">
-      <div className="progress__bar" role="progressbar" aria-label="Challenges done" aria-valuemin={0} aria-valuemax={13} aria-valuenow={completed}>
-        <i style={{ width: `${(completed / 13) * 100}%` }} /></div>
-      <p><strong>{completed} of 13 done.</strong> {team.finishedAt || ended ? '' : completed >= 12 && !team.done.includes(13) ? 'One to go: the final circuit.'
-        : team.cluesDoneAt ? 'Last step: put the sentence in order.'
-        : `Tap an underlined number to switch challenge.${team.done.includes(7) ? '' : ' Challenge 07 opens 08 to 12.'}`}</p>
-    </div>
+      <div className="hud__track">
+        <ol className="stage-map" aria-label="Challenges">{stages.map((label, index) => {
+          const n = index + 1;
+          const state = team.done.includes(n) ? 'done' : n === team.stage ? 'current' : team.unlocked.includes(n) ? 'open' : 'locked';
+          const playable = state === 'open' && !team.finishedAt && !ended && !team.cluesDoneAt;
+          return <li key={label} title={label} className={state}>
+            {playable ? <button type="button" disabled={busy} onClick={() => send('open', n)}>
+              <span className="sr-only">Open {label}</span>{num(n)}</button>
+              : <><span className="sr-only">{label}: {state === 'done' ? 'completed' : state === 'current' ? 'current' : 'locked'}</span>
+                {state === 'done' && <span aria-hidden="true">✓ </span>}{num(n)}</>}
+          </li>;
+        })}</ol>
+        <div className="progress">
+          <div className="progress__bar" role="progressbar" aria-label="Challenges done" aria-valuemin={0} aria-valuemax={13} aria-valuenow={completed}>
+            <i style={{ width: `${(completed / 13) * 100}%` }} /></div>
+          <p><strong>{completed} of 13 done.</strong> {team.finishedAt || ended ? '' : completed >= 12 && !team.done.includes(13) ? 'One to go: the final circuit.'
+            : team.cluesDoneAt ? 'Last step: put the sentence in order.'
+            : `Tap an underlined number to switch challenge.${team.done.includes(7) ? '' : ' Challenge 07 opens 08 to 12.'}`}</p>
+        </div>
+      </div>
+    </header>
     <div className="game-grid">
+      <aside className="rail rail--left">
+        <section className="panel"><h2>Word locker</h2>
+          {team.cluesDoneAt ? <div className="word-bank">{team.words.map(word => <span key={word} className="word">{word}</span>)}</div>
+            : <dl className="anchors">{[1, 7, 13].map(position => <div key={position}>
+              <dt>Position {position} word</dt>
+              <dd>{team.positions[position] ? <span className="word">{team.positions[position]}</span> : <span className="muted">Not yet</span>}</dd></div>)}</dl>}
+          <p className="muted">{team.answered} of 13 challenges answered. The other words appear together for the final sentence.</p>
+        </section>
+        {!team.finishedAt && !ended && <Withdraw busy={busy} send={send} />}
+      </aside>
       <section className="panel file">
         <div className="file-head">
           <div><p className="case-no">{team.stage === 14 ? 'Endgame' : `/${num(team.stage)}`}</p>
@@ -362,16 +382,8 @@ function Team({ data, now, busy, send, message }) {
             {message && <p className={`feedback ${message.error ? 'error' : 'ok'}`} role="status">{message.text}</p>}
           </>}
       </section>
-      <aside className="rail">
-        <section className="panel"><h2>Word locker</h2>
-          {team.cluesDoneAt ? <div className="word-bank">{team.words.map(word => <span key={word} className="word">{word}</span>)}</div>
-            : <dl className="anchors">{[1, 7, 13].map(position => <div key={position}>
-              <dt>Position {position} word</dt>
-              <dd>{team.positions[position] ? <span className="word">{team.positions[position]}</span> : <span className="muted">Not yet</span>}</dd></div>)}</dl>}
-          <p className="muted">{team.answered} of 13 challenges answered. The other words appear together for the final sentence.</p>
-        </section>
+      <aside className="rail rail--right">
         <Rules stage={team.stage} />
-        {!team.finishedAt && !ended && <Withdraw busy={busy} send={send} />}
       </aside>
     </div>
   </>;
@@ -410,13 +422,60 @@ function HeartClues({ clues, team, now, busy, send, total }) {
   </>;
 }
 
+// Picture puzzle: drag a piece onto any square to swap them, or tap two squares. Works with mouse, touch and keyboard.
+function DragPuzzle({ board, busy, send }) {
+  const [held, setHeld] = useState(null);
+  const [drag, setDrag] = useState(null);
+  const grid = useRef(null);
+  const dragged = useRef(false);
+  const live = useRef(null);
+  const art = tile => tile ? { backgroundPosition: `${((tile - 1) % 3) * 50}% ${Math.floor((tile - 1) / 3) * 50}%` } : undefined;
+  const cellAt = (x, y) => {
+    const el = document.elementFromPoint(x, y)?.closest('[data-cell]');
+    return el && grid.current?.contains(el) ? Number(el.dataset.cell) : null;
+  };
+  const swapTo = (from, to) => { setHeld(null); if (to !== null && to !== from) send('swap', [from, to]); };
+  useEffect(() => {
+    if (!drag) return;
+    const move = event => {
+      const d = live.current;
+      if (!d) return;
+      const moved = d.moved || Math.hypot(event.clientX - d.sx, event.clientY - d.sy) > 6;
+      const next = { ...d, x: event.clientX, y: event.clientY, moved, over: cellAt(event.clientX, event.clientY) };
+      live.current = next;
+      setDrag(next);
+    };
+    const up = event => {
+      const d = live.current;
+      live.current = null;
+      setDrag(null);
+      if (d?.moved) { dragged.current = true; swapTo(d.from, cellAt(event.clientX, event.clientY)); }
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', up);
+    addEventListener('pointercancel', up);
+    return () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
+  }, [drag !== null]);
+  return <div className="puzzle">
+    <div className={`vault ${drag?.moved ? 'dragging' : ''}`} ref={grid} aria-label="Picture puzzle: drag or tap two squares to swap them">
+      {board.map((tile, i) => <button type="button" key={i} data-cell={i}
+        className={['tile', tile ? '' : 'blank', held === i ? 'held' : '', drag?.moved && drag.from === i ? 'lifting' : '',
+          drag?.moved && drag.over === i && drag.from !== i ? 'target' : ''].join(' ')}
+        style={art(tile)} disabled={busy} aria-pressed={held === i}
+        aria-label={`${tile ? `Piece ${tile}` : 'Empty square'}, square ${i + 1}${held === i ? ', picked up' : ''}`}
+        onPointerDown={event => { if (!tile || busy || event.button > 0) return; event.preventDefault(); live.current = { from: i, sx: event.clientX, sy: event.clientY, x: event.clientX, y: event.clientY, moved: false, over: i, size: event.currentTarget.offsetWidth }; setDrag(live.current); }}
+        onClick={() => {
+          if (dragged.current) { dragged.current = false; return; }
+          if (held === null) { if (tile) setHeld(i); } else swapTo(held, i);
+        }}>{tile ? <small>{tile}</small> : ' '}</button>)}
+    </div>
+    {drag?.moved && board[drag.from] > 0 && <div className="tile tile--ghost" aria-hidden="true"
+      style={{ ...art(board[drag.from]), width: drag.size, height: drag.size, left: drag.x - drag.size / 2, top: drag.y - drag.size / 2 }} />}
+  </div>;
+}
+
 function Chart({ chart }) {
-  const max = Math.max(...chart.bars.map(([, value]) => value));
-  return <figure className="chart" aria-label={`Bar chart in ${chart.unit}`}>
-    <div className="chart__bars">{chart.bars.map(([label, value]) => <div key={label} className="chart__bar">
-      <span className="chart__value">{value}</span><i style={{ height: `${(value / max) * 100}%` }} /><span>{label}</span></div>)}</div>
-    <figcaption>{chart.unit} sold per month</figcaption>
-  </figure>;
+  return <SandChart bars={chart.bars} caption={chart.caption} unit={chart.unit} />;
 }
 
 function Challenge({ data, now, busy, send }) {
@@ -424,41 +483,54 @@ function Challenge({ data, now, busy, send }) {
   const clues = question?.clues ?? data.puzzleClues;
   const heartClues = clues && <HeartClues clues={clues} team={team} now={now} busy={busy} send={send} total={data.clueTotal} />;
   if (team.stage === 1) return <>
-    <p>Slide the tiles to rebuild the Office cast picture. The small number on each tile shows where it belongs, from 1 at the top left to 8, with the empty space at the bottom right.</p>
-    <div className="puzzle"><div className="vault" aria-label="Sliding picture puzzle">{team.board.map((tile, i) => <button
-      className={tile ? 'tile' : 'tile blank'} key={i} aria-label={tile ? `Tile ${tile}` : 'Empty slot'}
-      style={tile ? { backgroundPosition: `${((tile - 1) % 3) * 50}% ${Math.floor((tile - 1) / 3) * 50}%` } : undefined}
-      disabled={busy || !slide(team.board, tile)} onClick={() => send('slide', tile)}>{tile ? <small>{tile}</small> : ' '}</button>)}</div></div>
-    <div className="controls"><span>{team.moves} {team.moves === 1 ? 'move' : 'moves'}</span><button disabled={busy || !team.moves} onClick={() => send('reset-board')}>Reset board</button></div>
-    {heartClues}
+    <p>Drag a piece onto another square and the two swap places (or tap one piece, then another). The small number on each piece shows where it belongs, from 1 at the top left to 8, with the empty square at the bottom right.</p>
+    <div className="play-split">
+      <DragPuzzle board={team.board} busy={busy} send={send} />
+      <div className="play-side">
+        <div className="controls"><span>{team.moves} {team.moves === 1 ? 'move' : 'moves'}</span><button disabled={busy || !team.moves} onClick={() => send('reset-board')}>Reset board</button></div>
+        {heartClues}
+      </div>
+    </div>
   </>;
   if (question) {
     const seconds = Math.max(0, Math.ceil((team.until - now) / 1000));
     const locked = busy || seconds > 0;
     return <>
       <p>{tag(question.category, 'gold')} {tag(question.level === 'easy' ? 'Warm-up' : 'Tougher one')}</p>
-      <p className="prompt">{question.prompt}</p>
-      {question.chart && <Chart chart={question.chart} />}
-      {question.passage && <blockquote className="passage">{question.passage}</blockquote>}
-      {heartClues}
-      {seconds > 0 && <p className="notice error">Locked: {seconds} s left</p>}
-      {question.options && <ol className="numbered-options" aria-label={question.type === 'checkbox' ? 'Options: more than one may be right' : 'Options: one is right'}>
-        {question.options.map(option => <li key={option.key}><strong>{option.key}</strong> <span>{option.text}</span> <b className="option-number">{option.number}</b></li>)}</ol>}
-      <Entry label="Word from the passage" disabled={locked} submit={value => send('quiz', value)}>Submit word</Entry>
+      <div className="play-split">
+        <div className="play-main">
+          <p className="prompt">{question.prompt}</p>
+          {question.chart && <Chart chart={question.chart} />}
+          {question.passage && <blockquote className="passage">{question.passage}</blockquote>}
+        </div>
+        <div className="play-side">
+          {question.options && <ol className="numbered-options" aria-label={question.type === 'checkbox' ? 'Options: more than one may be right' : 'Options: one is right'}>
+            {question.options.map(option => <li key={option.key}><strong>{option.key}</strong> <span>{option.text}</span> <b className="option-number">{option.number}</b></li>)}</ol>}
+          {seconds > 0 && <p className="notice error">Locked: {seconds} s left</p>}
+          <Entry label="Word from the passage" disabled={locked} submit={value => send('quiz', value)}>Submit word</Entry>
+          {heartClues}
+        </div>
+      </div>
     </>;
   }
   if (team.stage === 7) {
     const seconds = Math.max(0, Math.ceil((team.until - now) / 1000));
     return <>
-      <h3>Find the key</h3>
-      <Landscape className="gate-art" />
-      {data.key ? <>
-        <p className="prompt">Go to {data.key.place}. A QR there gives you a number. Add its digits, count that many words into the passage below (starting from 1), and type that word as the key. It opens case files 08 to 12.</p>
-        <blockquote className="passage">{data.key.passage}</blockquote>
-      </> : <p className="prompt">Your question set isn’t chosen yet, so the key’s location is hidden. Ask the coordinator.</p>}
-      {heartClues}
-      {seconds > 0 && <p className="notice error">Locked: {seconds} s left</p>}
-      <Entry label="The key" disabled={busy || seconds > 0} submit={value => send('wifi', value)}>Unlock case files 08 to 12</Entry>
+      <div className="play-split">
+        <div className="play-main">
+          <h3>Find the key</h3>
+          <Landscape className="gate-art" />
+          {data.key ? <>
+            <p className="prompt">Go to {data.key.place}. A QR there gives you a number. Add its digits, count that many words into the passage below (starting from 1), and type that word as the key. It opens case files 08 to 12.</p>
+            <blockquote className="passage">{data.key.passage}</blockquote>
+          </> : <p className="prompt">Your question set isn’t chosen yet, so the key’s location is hidden. Ask the coordinator.</p>}
+        </div>
+        <div className="play-side">
+          {seconds > 0 && <p className="notice error">Locked: {seconds} s left</p>}
+          <Entry label="The key" disabled={busy || seconds > 0} submit={value => send('wifi', value)}>Unlock case files 08 to 12</Entry>
+          {heartClues}
+        </div>
+      </div>
     </>;
   }
   if (!question && team.stage >= 2 && team.stage <= 12) {
