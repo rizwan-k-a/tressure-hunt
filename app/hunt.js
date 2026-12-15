@@ -197,7 +197,7 @@ export default function Hunt({ mode }) {
     </div></header>
     <ChromaWaves />
     <CursorWave />
-    <PixelField />
+    <PixelField scene={team || admin ? 'game' : 'login'} />
     <main className="wrap">
       {networkError && <p className="notice error" role="alert">{networkError}</p>}
       {message && !(mode === 'team' && team) && <p className={`notice ${message.error ? 'error' : ''}`} role="status">{message.text}</p>}

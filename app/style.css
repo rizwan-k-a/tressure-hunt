@@ -111,6 +111,10 @@ nav .theme-toggle:hover:enabled { background: var(--fill-hover); }
 .px-sway { transform-origin: bottom center; animation: px-sway 4s steps(4) infinite; }
 @keyframes px-bob { 50% { translate: 0 -8px; } }
 @keyframes px-sway { 25% { rotate: -3deg; } 75% { rotate: 3deg; } }
+.px-twinkle { animation: px-twinkle 2.4s steps(3) infinite; }
+.px-rise { opacity: 0; animation: px-rise 10s steps(40) infinite; }
+@keyframes px-twinkle { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+@keyframes px-rise { 0% { opacity: 0; translate: 0 0; } 12% { opacity: .85; } 80% { opacity: .6; } 100% { opacity: 0; translate: 0 -760px; } }
 :root:not(.theme-light) .pixel-field { opacity: .8; }
 
 /* Panels */
@@ -412,7 +416,8 @@ select:hover:enabled { background: var(--overlay); }
   .circuit-diagram .gate-box.set, .circuit-diagram .bulb.on circle, .circuit-diagram.tested .wire { animation: none; }
   body, button, summary::before, .gate, .word[draggable="true"], .set-picker label, .circuit-diagram *, .progress__bar i, .tile { transition: none; }
   .hero, .stage > *, .section-title .banner { translate: none; transition: none; }
-  .px-float, .px-sway { animation: none; }
+  .px-float, .px-sway, .px-twinkle { animation: none; }
+  .px-rise { display: none; }
 }
 
 /* Coordinator demo play */

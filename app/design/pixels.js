@@ -111,21 +111,42 @@ export const sprites = {
     'P.........'
   ],
   heart: [
-    '.RR.RR.',
-    'RRRRRRR',
-    'RRRRRRR',
-    '.RRRRR.',
-    '..RRR..',
-    '...R...'
+    '.HH.HH.',
+    'HHHHHHH',
+    'HHHHHHH',
+    '.HHHHH.',
+    '..HHH..',
+    '...H...'
+  ],
+  bigheart: [
+    '.HHH...HHH.',
+    'HHWHH.HHHHH',
+    'HWHHHHHHHHH',
+    'HHHHHHHHHHH',
+    'HHHHHHHHHHH',
+    '.HHHHHHHHH.',
+    '..HHHHHHH..',
+    '...HHHHH...',
+    '....HHH....',
+    '.....H.....'
+  ],
+  sparkle: [
+    '..H..',
+    '..H..',
+    'HHWHH',
+    '..H..',
+    '..H..'
   ]
 };
 
-export function Sprite({ name, x, y, size = 6, className = '', delay = 0 }) {
+// H cells take the sprite's tint, so one heart or sparkle can come in any of the title's colours.
+export function Sprite({ name, x, y, size = 6, className = '', delay = 0, tint = 'var(--px-red)' }) {
   const rows = sprites[name];
+  const fill = cell => cell === 'H' ? tint : ink[cell];
   return <g className={`px-sprite px-sprite--${name} ${className}`} transform={`translate(${x} ${y}) scale(${size})`}
     style={{ animationDelay: `${delay}s` }}>
     {rows.flatMap((row, j) => [...row].map((cell, i) => cell === '.' ? null
-      : <rect key={`${i}-${j}`} x={i} y={j} width="1.02" height="1.02" fill={ink[cell]} />))}
+      : <rect key={`${i}-${j}`} x={i} y={j} width="1.02" height="1.02" fill={fill(cell)} />))}
   </g>;
 }
 
@@ -142,12 +163,39 @@ const props = [
   ['pencil', 640, 40, 5, 1.5], ['heart', 1050, 60, 5, .1], ['clip', 330, 70, 4, 2.2], ['mug', 1210, 120, 5, 1.8]
 ];
 
+// Login: the title owns the top-left band, so desk props stay on the right and hearts, sparkles and
+// rising hearts use the four colours of the particle title (--dot-1..4).
+const dot = n => `var(--dot-${n})`;
+const loginProps = [
+  ['note', 1490, 90, 6, 1.1], ['mug', 1460, 430, 6, .6], ['pencil', 1330, 250, 6, 2], ['clip', 1540, 640, 5, 1.3],
+  ['mug', 1180, 70, 5, 1.8], ['note', 40, 760, 5, .4]
+];
+const loginHearts = [
+  ['bigheart', 1060, 180, 7, .3, 3], ['heart', 1250, 360, 6, 1.2, 1], ['bigheart', 1380, 560, 6, .8, 4], ['heart', 1530, 300, 5, 2, 2],
+  ['heart', 960, 520, 5, 1.6, 2], ['bigheart', 1180, 720, 5, .1, 1], ['heart', 560, 600, 5, 1.1, 4], ['heart', 120, 560, 6, .5, 3],
+  ['bigheart', 300, 690, 5, 1.4, 2], ['heart', 800, 760, 5, 2.2, 3], ['heart', 1420, 800, 5, .9, 1], ['heart', 40, 40, 5, 1.7, 4],
+  ['heart', 860, 40, 5, .6, 1], ['heart', 1300, 20, 4, 1.9, 2]
+];
+const sparkles = [
+  [1000, 90, 1], [1140, 300, 2], [1320, 160, 3], [1560, 520, 4], [1220, 600, 2], [900, 650, 3], [660, 720, 1], [420, 800, 4],
+  [200, 470, 2], [60, 860, 1], [1460, 700, 3], [740, 520, 4], [1080, 840, 1], [500, 40, 3], [1600 - 70, 200, 1]
+];
+// Hearts that drift up from the flower bed and fade out, spread across the width.
+const risers = [[180, 1, 0], [460, 3, 2.5], [720, 2, 5], [980, 4, 1.2], [1240, 1, 3.8], [1500, 3, 6.3], [330, 4, 7.5], [1120, 2, 9]];
+
 // Memoised: the page re-renders every second for the clock; the field never needs to.
-export const PixelField = memo(function PixelField() {
-  return <div className="pixel-field" aria-hidden="true">
+export const PixelField = memo(function PixelField({ scene = 'game' }) {
+  const login = scene === 'login';
+  return <div className={`pixel-field pixel-field--${scene}`} aria-hidden="true">
     <svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" shapeRendering="crispEdges" focusable="false">
-      <g className="pixel-field__props">{props.map(([name, x, y, size, delay], i) =>
+      {login && <g className="pixel-field__sparkles">{sparkles.map(([x, y, c], i) =>
+        <Sprite key={i} name="sparkle" x={x} y={y} size={4} tint={dot(c)} delay={(i * .37) % 3} className="px-twinkle" />)}</g>}
+      {login && <g className="pixel-field__risers">{risers.map(([x, c, delay], i) =>
+        <Sprite key={i} name="heart" x={x} y={930} size={5} tint={dot(c)} delay={delay} className="px-rise" />)}</g>}
+      <g className="pixel-field__props">{(login ? loginProps : props).map(([name, x, y, size, delay], i) =>
         <Sprite key={i} name={name} x={x} y={y} size={size} delay={delay} className="px-float" />)}</g>
+      {login && <g className="pixel-field__hearts">{loginHearts.map(([name, x, y, size, delay, c], i) =>
+        <Sprite key={i} name={name} x={x} y={y} size={size} delay={delay} tint={dot(c)} className="px-float" />)}</g>}
       <rect className="pixel-field__ground" x="0" y="988" width="1600" height="12" />
       <g className="pixel-field__flowers">{flowers.map(([name, x, delay], i) =>
         <Sprite key={i} name={name} x={x} y={988 - sprites[name].length * 6} delay={delay} className="px-sway" />)}</g>
