@@ -1,4 +1,4 @@
-// Swiss-80s poster pieces. Colours come from ./palette.css, stage shapes from ./stages.css.
+// Journal plates and paintings. Colours come from ./palette.css, stage shapes from ./stages.css.
 import { stageCutout } from './posters';
 
 export const scenes = ['rooftop', 'boardroom', 'floor', 'cooler'];
@@ -9,10 +9,6 @@ export function sceneFor(stage) {
   if (stage === 13) return 'floor';
   if (stage >= 14) return 'cooler';
   return scenes[stage % scenes.length];
-}
-
-export function ColorBar({ colors = ['var(--ink)', 'var(--newsprint)', 'var(--cobalt)'] }) {
-  return <span className="color-bar" aria-hidden="true">{colors.map((color, i) => <i key={i} style={{ background: color }} />)}</span>;
 }
 
 const shapes = {
@@ -80,13 +76,46 @@ export function Landscape({ className = '', mast = true, sky = true }) {
   </svg>;
 }
 
-// Supergraphic: one band of flat 1970s stripes arcing in from the corner and running off the sheet.
-export function Supergraphic({ className = '' }) {
-  const bands = ['var(--coral)', 'var(--ochre)', 'var(--cyan)', 'var(--cobalt)'];
-  return <svg className={`supergraphic ${className}`} viewBox="0 0 400 400" aria-hidden="true" focusable="false">
-    {bands.map((color, i) => {
-      const r = 360 - i * 46;
-      return <path key={color} d={`M 400 ${400 - r} A ${r} ${r} 0 0 0 ${400 - r} 400`} fill="none" stroke={color} strokeWidth="34" />;
-    })}
+// Hero painting for the login: a sky that turns from day (Set 1, light) to a bonfire dusk (Set 2, dark),
+// drifting clouds, three hills and the office park on the middle ridge. Colours come from palette.css.
+const ridge = (amp, freq, phase, base, w = 1600, h = 900) => {
+  let d = `M0 ${h} L0 ${base}`;
+  for (let x = 0; x <= w; x += 25) d += ` L${x} ${(base + amp * Math.sin(x / freq + phase) + amp * .4 * Math.sin(x / (freq * .37) + phase * 2)).toFixed(1)}`;
+  return `${d} L${w} ${h} Z`;
+};
+const cloud = (x, y, s) => <g transform={`translate(${x} ${y}) scale(${s})`}>
+  <ellipse cx="0" cy="0" rx="90" ry="26" /><ellipse cx="-38" cy="-14" rx="44" ry="30" /><ellipse cx="22" cy="-26" rx="52" ry="40" /><ellipse cx="70" cy="-6" rx="40" ry="24" />
+</g>;
+export function HeroPainting({ className = '' }) {
+  return <svg className={`hero-art ${className}`} viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="hero-sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="var(--sky-top)" />
+        <stop offset=".55" stopColor="var(--sky-mid)" />
+        <stop offset=".85" stopColor="var(--sky-low)" />
+      </linearGradient>
+      <radialGradient id="hero-glow" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stopColor="var(--orb)" stopOpacity=".7" />
+        <stop offset="1" stopColor="var(--orb)" stopOpacity="0" />
+      </radialGradient>
+    </defs>
+    <rect width="1600" height="900" fill="url(#hero-sky)" />
+    <g className="hero-art__sky">
+      <circle cx="840" cy="560" r="200" fill="url(#hero-glow)" />
+      <circle cx="840" cy="560" r="56" fill="var(--orb)" />
+    </g>
+    <g className="hero-art__clouds" fill="var(--cloud-tint)" opacity=".75">
+      {cloud(1320, 170, 1.1)}{cloud(980, 120, .7)}{cloud(1480, 380, .8)}{cloud(760, 260, .55)}
+    </g>
+    <g className="hero-art__far"><path d={ridge(26, 210, .8, 640)} fill="var(--hill-1)" /></g>
+    <g className="hero-art__mid">
+      <g transform="translate(560 575)">
+        <rect width="230" height="200" fill="var(--hill-3)" />
+        <rect x="150" y="-34" width="80" height="34" fill="var(--hill-3)" />
+        {Array.from({ length: 12 }, (_, i) => <rect key={i} x={14 + (i % 6) * 36} y={16 + Math.floor(i / 6) * 28} width="18" height="12" fill="var(--window)" opacity={i % 4 === 1 ? .35 : .9} />)}
+      </g>
+      <path d={ridge(34, 170, 2.6, 705)} fill="var(--hill-2)" />
+    </g>
+    <g className="hero-art__near"><path d={ridge(30, 240, 4.2, 790)} fill="var(--hill-3)" /></g>
   </svg>;
 }

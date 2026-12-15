@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { circuitInputs, evaluateCircuit, gateOptions, slide, wiring } from '../lib/puzzles.mjs';
-import { ColorBar, Landscape, Poster, Scene, sceneFor, Supergraphic } from './design/geometry';
+import { HeroPainting, Landscape, Poster, Scene, sceneFor } from './design/geometry';
 import { setLabel } from '../lib/roster.mjs';
 
 const stages = ['Picture puzzle', 'Case File 02', 'Case File 03', 'Case File 04', 'Case File 05', 'Case File 06',
@@ -157,9 +157,28 @@ export default function Hunt({ mode }) {
     addEventListener('pointermove', onPointer, { passive: true });
     return () => { removeEventListener('scroll', onScroll); removeEventListener('pointermove', onPointer); cancelAnimationFrame(frame); };
   }, []);
+  // Notifications: a card slides in at the bottom right when a heart is spent, a clue opens or a case file closes.
+  const [toasts, setToasts] = useState([]);
+  const seen = useRef(null);
+  function toast(icon, title, text) {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setToasts(list => [...list.slice(-2), { id, icon, title, text }]);
+    setTimeout(() => setToasts(list => list.map(item => item.id === id ? { ...item, leaving: true } : item)), 4800);
+    setTimeout(() => setToasts(list => list.filter(item => item.id !== id)), 5400);
+  }
+  useEffect(() => {
+    if (!team) { seen.current = null; return; }
+    const before = seen.current;
+    const clues = team.clues ?? 0;
+    seen.current = { id: team.id, hearts: team.hearts, clues, stage: team.stage, done: team.done.length };
+    if (!before || before.id !== team.id) return;
+    if (team.hearts < before.hearts) toast('♥', 'Heart spent', `${clues ? `Clue ${clues} is open. ` : ''}${team.hearts ? `${team.hearts} of 3 hearts left.` : 'No hearts left: the next clues open on a timer.'}`);
+    else if (team.stage === before.stage && clues > before.clues) toast('?', `Clue ${clues} is open`, 'It’s under the case file.');
+    if (team.done.length > before.done) toast('✓', 'Case file closed', `${team.done.length} of 13 done.${team.stage !== before.stage && team.stage <= 13 ? ` Next up: /${num(team.stage)}.` : ''}`);
+  }, [team?.id, team?.hearts, team?.clues, team?.stage, team?.done?.length]);
   return <>
     <header className="top"><div className="wrap masthead">
-      <a className="brand" href="/"><ColorBar /><span>The Sentence Hunt</span><span className="submark">Round {data?.round ?? 1}, Scranton office</span></a>
+      <a className="brand" href="/"><span>The Sentence Hunt</span><span className="submark">Round {data?.round ?? 1}, Scranton office</span></a>
       <nav aria-label="Main navigation">
         {team?.startedAt != null && <span className={`rec ${team.stoppedAt || now >= team.deadline ? 'stopped' : ''}`} role="timer" aria-label="Team clock">
           <i aria-hidden="true" />{team.stoppedAt || now >= team.deadline ? 'STOP' : 'REC'} {timecode(clockOf(team, now))}</span>}
@@ -176,7 +195,7 @@ export default function Hunt({ mode }) {
       {message && !(mode === 'team' && team) && <p className={`notice ${message.error ? 'error' : ''}`} role="status">{message.text}</p>}
       {!data && !networkError && <p className="notice" role="status">Connecting to the office intranet…</p>}
       {data && (admin && mode === 'leaderboard' ? <>
-        <div className="section-title"><ColorBar /><p className="eyebrow">Coordinator only. Refreshes every 3 seconds.</p><h1>Round {data.round} leaderboard</h1>
+        <div className="section-title"><p className="eyebrow">Coordinator only. Refreshes every 3 seconds.</p><h1>Round {data.round} leaderboard</h1>
           <Scene variant="boardroom" className="banner" /></div>
         <Standings data={data} now={now} expanded />
       </> : admin && mode === 'admin' ? <Admin data={data} now={now} busy={busy} send={send} />
@@ -193,6 +212,12 @@ export default function Hunt({ mode }) {
       </dl>
       <span className="timecode" aria-hidden="true">/{num(data?.round ?? 1)}</span>
     </div></footer>
+    <div className="toasts" aria-live="polite">{toasts.map(item =>
+      <div key={item.id} className={`toast ${item.leaving ? 'leaving' : ''}`} role="status">
+        <span className="toast__icon" aria-hidden="true">{item.icon}</span>
+        <div><strong>{item.title}</strong><p>{item.text}</p></div>
+        <small>now</small>
+      </div>)}</div>
   </>;
 }
 
@@ -204,9 +229,7 @@ function Login({ mode, desks = [], round = 1, busy, send, onSet, onPick }) {
   const pick = value => { setSet(value); onSet(value); onPick?.(); };
   const free = desks.filter(item => !item.claimed).length;
   return <div className="cold-open">
-    <span className="streaks" aria-hidden="true"><i /><i /><i /></span>
-    <Landscape className="cold-open__land" sky={false} />
-    <Supergraphic className="cold-open__stripes" />
+    <HeroPainting className="cold-open__art" />
     <div className="wrap entry">
       <section className="hero">
         <p className="kicker">The Sentence Hunt, Scranton edition</p>
@@ -579,7 +602,7 @@ function Sentence({ team, now, anchorSlots, busy, send }) {
 
 function Admin({ data, now, busy, send }) {
   return <>
-    <div className="section-title"><ColorBar /><p className="eyebrow">Coordinator only</p><h1>Round {data.round} console</h1>
+    <div className="section-title"><p className="eyebrow">Coordinator only</p><h1>Round {data.round} console</h1>
       <div className="team-meta">{tag(`${data.leaderboard.length} of ${data.teams.length} desks clocked in`, 'gold')}<a href="/leaderboard">Open the leaderboard</a></div>
     </div>
     <Standings data={data} now={now} expanded />
