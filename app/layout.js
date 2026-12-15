@@ -9,8 +9,8 @@ const pixel = Pixelify_Sans({ subsets: ['latin'], weight: ['400', '600', '700'],
 const sans = Inter({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-sans', display: 'swap' });
 
 export const metadata = {
-  title: 'The Sentence Hunt | Scranton Edition',
-  description: 'Thirteen case files. Three hearts. One golden ticket.'
+  title: 'Scranton Scattered',
+  description: 'Thirteen case files, three hearts and one hidden sentence. An office treasure hunt.'
 };
 
 export default function Layout({ children }) {

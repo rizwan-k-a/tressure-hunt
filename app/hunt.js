@@ -20,7 +20,7 @@ const rules = [
   'Order of play: the picture puzzle (01), then case files 02 to 06 in any order, then the key (07), then 08 to 12 in any order, then the circuit (13).',
   'Your 3 hearts buy help instantly. In the picture puzzle each heart slides two pieces home (1 and 2, then 3 and 4, then 5 and 6). Every other challenge has two clues, except the circuit: eight, one for each gate.',
   'No hearts left? Help still comes: the next three after a 1-minute wait each, later ones after 2 minutes.',
-  'Case files hide their answer in a passage. Your answer becomes a number (its digit sum, or the number beside the option); type that word of the passage.',
+  'The counting rule: add the digits of your answer together (for options, use the option’s number; for tick-all, add the ticked numbers). That total is the word’s position in the passage, counting the first word as 1.',
   'A wrong answer or a failed circuit test locks you out for 30 seconds, growing to 2 minutes.',
   'Only words 1, 7 and 13 show during play. The other ten appear together for the final sentence.'
 ];
@@ -193,7 +193,7 @@ export default function Hunt({ mode }) {
   }, [team?.id, team?.hearts, team?.clues, team?.stage, team?.done?.length]);
   return <>
     <header className="top"><div className="wrap masthead">
-      <a className="brand" href="/"><span>The Sentence Hunt</span><span className="submark">Scranton office intranet</span></a>
+      <a className="brand" href="/"><span>Scranton Scattered</span></a>
       <nav aria-label="Main navigation">
         {team?.startedAt != null && <span className={`rec ${team.stoppedAt || now >= team.deadline ? 'stopped' : ''}`} role="timer" aria-label="Team clock">
           <i aria-hidden="true" />{team.stoppedAt || now >= team.deadline ? 'STOP' : 'REC'} {timecode(clockOf(team, now))}</span>}
@@ -424,11 +424,16 @@ function HeartClues({ clues, team, now, busy, send, total }) {
   const waiting = Math.max(0, Math.ceil((team.clueAt - now) / 1000));
   const what = team.stage === 1 ? 'to place 2 pieces' : 'for a clue';
   const label = team.hearts > 0 ? `Spend 1 heart ${what}` : `Ask ${what} (ready in ${team.nextWait / 1000} s)`;
-  return <>
-    {clues.map((clue, i) => <p className="notice" key={clue}><strong>{team.stage === 1 ? `Help ${i + 1}:` : `Clue ${i + 1}:`}</strong> {clue}</p>)}
-    {team.clueAt > 0 && <p className="notice" role="status">Your next clue opens in {waiting} s.</p>}
-    {clues.length < total && !team.clueAt && <button className="ghost" disabled={busy} onClick={() => send('heart')}>{label}</button>}
-  </>;
+  const name = team.stage === 1 ? 'Help' : 'Clue';
+  return <section className="clues" aria-label={`${name}s`}>
+    <div className="clues__head">
+      <h3>{name}s <span>{clues.length} of {total} open</span></h3>
+      {team.clueAt > 0 ? <p className="clues__wait" role="status">Next one in {waiting} s</p>
+        : clues.length < total && <button className="ghost" disabled={busy} onClick={() => send('heart')}>{label}</button>}
+    </div>
+    {clues.length > 0 && <ol className="clues__grid">{clues.map((clue, i) =>
+      <li className="clue" key={clue}><i className="poster-bar" aria-hidden="true"><span /><span /><span /></i><b>{name} {i + 1}</b><p>{clue}</p></li>)}</ol>}
+  </section>;
 }
 
 // Picture puzzle: drag a piece onto any square to swap them, or tap two squares. Works with mouse, touch and keyboard.
@@ -493,13 +498,13 @@ function Challenge({ data, now, busy, send }) {
   const heartClues = clues && <HeartClues clues={clues} team={team} now={now} busy={busy} send={send} total={data.clueTotal} />;
   if (team.stage === 1) return <>
     <p>Drag a piece onto another square to swap them, or tap two squares. Rebuild the picture with the gap at the bottom right.</p>
-    <div className="play-split">
+    <div className="play-split play-split--puzzle">
       <DragPuzzle board={team.board} busy={busy} send={send} />
       <div className="play-side">
         <div className="controls"><span>{team.moves} {team.moves === 1 ? 'move' : 'moves'}</span><button disabled={busy || !team.moves} onClick={() => send('reset-board')}>Reset board</button></div>
-        {heartClues}
       </div>
     </div>
+    {heartClues}
   </>;
   if (question) {
     const seconds = Math.max(0, Math.ceil((team.until - now) / 1000));
@@ -516,10 +521,15 @@ function Challenge({ data, now, busy, send }) {
           {question.options && <ol className="numbered-options" aria-label={question.type === 'checkbox' ? 'Options: more than one may be right' : 'Options: one is right'}>
             {question.options.map(option => <li key={option.key}><strong>{option.key}</strong> <span>{option.text}</span> <b className="option-number">{option.number}</b></li>)}</ol>}
           {seconds > 0 && <p className="notice error">Locked: {seconds} s left</p>}
+          <ol className="steps" aria-label="How to find the word">
+            <li>Work out the answer</li>
+            <li>{question.options ? question.type === 'checkbox' ? 'Add the numbers of every right option' : 'Take the right option’s number' : 'Add its digits together'}</li>
+            <li>That total is the word’s position in the passage</li>
+          </ol>
           <Entry label="Word from the passage" disabled={locked} submit={value => send('quiz', value)}>Submit word</Entry>
-          {heartClues}
         </div>
       </div>
+      {heartClues}
     </>;
   }
   if (team.stage === 7) {
@@ -530,16 +540,16 @@ function Challenge({ data, now, busy, send }) {
           <h3>Find the key</h3>
           <Landscape className="gate-art" />
           {data.key ? <>
-            <p className="prompt">Go to {data.key.place} and scan the QR there. Add the digits of its number, then type that word of the passage below.</p>
+            <p className="prompt">Go to {data.key.place} and scan the QR there. Its number leads you to the key: one word of the passage below.</p>
             <blockquote className="passage">{data.key.passage}</blockquote>
           </> : <p className="prompt">Your question set isn’t chosen yet, so the key’s location is hidden. Ask the coordinator.</p>}
         </div>
         <div className="play-side">
           {seconds > 0 && <p className="notice error">Locked: {seconds} s left</p>}
           <Entry label="The key" disabled={busy || seconds > 0} submit={value => send('wifi', value)}>Unlock case files 08 to 12</Entry>
-          {heartClues}
         </div>
       </div>
+      {heartClues}
     </>;
   }
   if (!question && team.stage >= 2 && team.stage <= 12) {
@@ -550,8 +560,8 @@ function Challenge({ data, now, busy, send }) {
     </div>;
   }
   if (team.stage === 13) return <>
-    {heartClues}
     <Circuit rows={data.circuit} team={team} now={now} busy={busy} send={send} />
+    {heartClues}
   </>;
   return <Sentence team={team} now={now} anchorSlots={data.anchors} busy={busy} send={send} />;
 }
