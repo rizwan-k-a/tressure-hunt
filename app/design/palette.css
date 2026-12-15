@@ -56,6 +56,8 @@
   --dot-blue: #2D9CDB;
   --dot-pink: #E8347A;
   --dot-purple: #9B3FD9;
+  --current-day: #12814A;  /* circuit current on light pages (4.9:1 on linen) */
+  --current-night: #3DDC84; /* circuit current on dark pages */
 
   /* Pixel-art props */
   --px-yellow: #F4C430;
@@ -116,7 +118,8 @@
   --danger-wash: var(--night-ember-wash);
   --highlight: var(--flame);
   --on-highlight: var(--dusk);
-  --glass: rgba(28, 28, 37, .62);
+  --current: var(--current-night);
+  --glass: rgba(28, 28, 37, .8);
   --panel-glass: rgba(28, 28, 37, .84);
   --glass-edge: rgba(254, 255, 252, .16);
 
@@ -174,7 +177,8 @@
   --fill-hover: var(--twilight);
   --on-fill: var(--parchment);
   --danger-wash: var(--ember-wash);
-  --glass: rgba(254, 255, 252, .72);
+  --glass: rgba(254, 255, 252, .86);
+  --current: var(--current-day);
   --panel-glass: rgba(255, 255, 255, .86);
   --glass-edge: rgba(254, 255, 252, .7);
   --shadow-soft: 0 2px 6px rgba(0, 0, 0, .08);

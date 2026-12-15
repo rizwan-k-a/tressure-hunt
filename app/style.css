@@ -15,7 +15,8 @@ body {
   -webkit-font-smoothing: antialiased;
   transition: background .4s ease, color .4s ease;
 }
-main { flex: 1; width: 100%; padding-bottom: 3rem; }
+/* main fills the first screen, so the footer never jumps when the game data arrives (no layout shift). */
+main { flex: 1; width: 100%; min-height: 100svh; padding-bottom: 3rem; }
 a { color: inherit; text-decoration-color: var(--line); text-underline-offset: .22em; transition: text-decoration-color .15s, color .15s; }
 a:hover { text-decoration-color: var(--accent); }
 button, input, select { font: inherit; color: var(--ink); letter-spacing: inherit; }
@@ -37,7 +38,7 @@ button {
 button:hover:enabled { background: var(--raised); }
 button:active:enabled { transform: translateY(1px); }
 button:disabled, input:disabled, select:disabled { opacity: .45; cursor: not-allowed; }
-button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 label { display: grid; gap: .3rem; font-size: .95rem; font-weight: 500; }
 h1, h2, h3, p { margin: 0 0 .75rem; }
 h1, h2, h3 { font-family: var(--display); font-weight: 600; letter-spacing: 0; line-height: 1.1; color: var(--head); }
@@ -78,7 +79,6 @@ nav .theme-toggle:hover:enabled { background: var(--fill-hover); }
 /* Login: the particle title and the glass sign-in card float over the chroma waves. */
 .cold-open { position: relative; display: flex; align-items: center; min-height: calc(100svh - 6.2rem); margin-bottom: -1rem; color: var(--head); }
 .entry { position: relative; display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(1.5rem, 4vw, 4rem); align-items: center; width: 100%; padding-block: clamp(1rem, 4vh, 2.5rem); }
-.kicker { display: inline-block; margin: 0 0 .6rem; padding: .3rem .85rem; font: 500 1rem/1.3 var(--display); color: var(--head); background: var(--panel-glass); border: var(--hairline); border-radius: var(--r-pill); }
 .particle-text { display: block; width: 100%; height: clamp(5.5rem, 13vw, 11rem); margin: 0 0 .8rem; touch-action: pan-y; }
 .lede { max-width: 34rem; margin-block: .4rem; padding: .8rem 1rem; font: 400 clamp(1.02rem, 1.3vw, 1.15rem)/1.55 var(--sans); color: var(--body); background: var(--panel-glass); border: var(--hairline); border-radius: var(--r-card); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .facts { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1rem 0 0; }
@@ -101,7 +101,8 @@ nav .theme-toggle:hover:enabled { background: var(--fill-hover); }
 .cold-open .signin .primary { width: 100%; padding: .85rem; font-size: 1.02rem; }
 
 /* Backdrop: chroma waves, then pixel props, then the glass panels. */
-.chroma-waves { position: fixed; inset: 0; z-index: -3; width: 100vw; height: 100vh; display: block; contain: strict; }
+.chroma-waves { position: fixed; inset: 0; z-index: -3; width: 100vw; height: 100vh; display: block; contain: strict; opacity: 0; transition: opacity .9s ease; }
+.chroma-waves.on { opacity: 1; }
 .cursor-wave { position: fixed; inset: 0; z-index: -2; width: 100vw; height: 100vh; display: block; pointer-events: none; contain: strict; }
 .pixel-field { position: fixed; inset: 0; z-index: -1; pointer-events: none; contain: strict; }
 .pixel-field svg { display: block; width: 100%; height: 100%; }
@@ -179,7 +180,7 @@ td ul { max-height: 9rem; overflow-y: auto; margin: .35rem 0; padding-inline-sta
 /* Challenges */
 .vault { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; background: var(--raised); border: var(--hairline); border-radius: var(--r-card); padding: .4rem; width: min(100%, 30rem); margin-block: .6rem; }
 .tile { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: var(--r-chip); background: var(--lake) url(/posters/puzzle/office-cast.jpg) no-repeat; background-size: 300% 300%; transition: transform .25s ease, background-position .25s ease; }
-.tile small { position: absolute; right: .25rem; bottom: .2rem; padding: 0 .3rem; background: var(--card); border-radius: var(--r-chip); color: var(--ink); font: 500 .65rem/1.4 var(--mono); }
+.tile small { position: absolute; right: .25rem; bottom: .2rem; padding: 0 .3rem; background: var(--card); border-radius: var(--r-chip); color: var(--ink); font: 500 .75rem/1.4 var(--mono); }
 .tile.blank { background: var(--inset); border: 1px dashed var(--line); }
 .tile:not(.blank) { cursor: grab; touch-action: none; }
 .vault.dragging .tile { cursor: grabbing; }
@@ -195,7 +196,7 @@ details p { margin-block: .6rem; }
 .network-map, .sentence { list-style: none; padding: 0; display: grid; gap: .45rem; }
 .network-map { grid-template-columns: repeat(3, 1fr); }
 .network-map li { border: var(--hairline); border-radius: var(--r-button); padding: .5rem; overflow-wrap: anywhere; }
-.network-map strong { display: block; font: 500 .72rem var(--mono); }
+.network-map strong { display: block; font: 500 .78rem var(--mono); }
 .word-bank { display: flex; gap: .5rem; flex-wrap: wrap; margin-block: .6rem; }
 .anchors { display: grid; gap: .5rem; margin: .6rem 0; }
 .anchors div { display: flex; justify-content: space-between; align-items: center; gap: .6rem; border-bottom: var(--hairline); padding-bottom: .4rem; }
@@ -206,8 +207,11 @@ details p { margin-block: .6rem; }
 .word[aria-pressed=true], .sentence button[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sentence { grid-template-columns: repeat(auto-fit, minmax(5.4rem, 1fr)); }
 .sentence button { width: 100%; min-height: 3.3rem; border-color: var(--line); background: var(--raised); font-family: var(--display); font-weight: 400; }
-.sentence button small { display: block; font: 500 .64rem var(--mono); }
-.circuit { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.sentence button small { display: block; font: 500 .75rem var(--mono); }
+.circuit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.test-rows tr.picked { background: var(--accent-wash); }
+.test-rows th button { font: 600 .95rem var(--mono); letter-spacing: .12em; padding: .25rem .6rem; }
+.test-rows .match { color: var(--current); font-weight: 600; }
 fieldset { min-width: 0; border: var(--hairline); border-radius: var(--r-card); padding: .7rem .8rem; }
 legend { font: 400 1.05rem var(--display); letter-spacing: -.01em; padding-inline: .3rem; }
 .gate { margin-block: .35rem; font-size: .8rem; }
@@ -239,7 +243,7 @@ legend { font: 400 1.05rem var(--display); letter-spacing: -.01em; padding-inlin
 .footer { color: var(--muted); border-top: var(--hairline); }
 .footer .wrap { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 2rem; padding-block: 1.6rem; }
 .credits { display: flex; flex-wrap: wrap; gap: .8rem 2.4rem; margin: 0; }
-.credits div { font: 400 .75rem/1.35 var(--sans); }
+.credits div { font: 400 .82rem/1.4 var(--sans); }
 .credits dt { font-weight: 500; color: var(--ink); }
 .credits dd { margin: 0; }
 .footer .timecode { font: 400 1.8rem/1 var(--display); letter-spacing: 0; color: var(--head); }
@@ -326,7 +330,10 @@ legend { font: 400 1.05rem var(--display); letter-spacing: -.01em; padding-inlin
 .circuit-diagram text { fill: var(--ink); font: 500 13px var(--sans); }
 .circuit-diagram .gate-id { fill: var(--muted); font-size: 11px; }
 .circuit-diagram .wire { fill: none; stroke: var(--muted); stroke-width: 1.5; }
-.circuit-diagram .pin { fill: var(--overlay); stroke: var(--ink); stroke-width: 1.5; }
+.circuit-diagram .pin rect { fill: var(--overlay); stroke: var(--ink); stroke-width: 1.5; }
+.circuit-diagram .pin.on rect { fill: var(--current); stroke: var(--current); }
+.circuit-diagram .pin.on text { fill: var(--canvas); font-weight: 600; }
+.circuit-diagram .pin text { font-size: 11px; }
 .circuit-diagram .gate-box { fill: var(--overlay); stroke: var(--line); stroke-width: 1.5; }
 .circuit-diagram .gate-box.set { stroke: var(--accent); stroke-width: 2; }
 .circuit-diagram .bulb circle { fill: var(--overlay); stroke: var(--muted); stroke-width: 1.5; }
@@ -368,7 +375,7 @@ legend { font: 400 1.05rem var(--display); letter-spacing: -.01em; padding-inlin
 .toast__icon { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border: var(--hairline); border-radius: var(--r-button); background: var(--card); color: var(--danger); font-size: 1rem; }
 .toast strong { display: block; font: 500 .88rem/1.3 var(--sans); color: var(--head); }
 .toast p { margin: .1rem 0 0; font-size: .84rem; line-height: 1.4; color: var(--body); }
-.toast small { font-size: .72rem; }
+.toast small { font-size: .78rem; }
 @keyframes toast-in { from { opacity: 0; transform: translate(40px, 16px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes toast-out { to { opacity: 0; transform: translateX(48px); } }
 
@@ -402,8 +409,7 @@ select:hover:enabled { background: var(--overlay); }
 .circuit-diagram .bulb circle, .circuit-diagram .bulb rect { transition: fill .35s, stroke .35s; }
 .circuit-diagram .bulb.on circle { animation: glow 1.4s ease-in-out 2; }
 .circuit-diagram .wire { transition: stroke .3s; }
-.circuit-diagram.tested .wire { stroke-dasharray: 6 4; animation: flow .9s linear infinite; }
-.circuit-diagram .wire.hot { stroke: var(--highlight); stroke-width: 2.5; }
+.circuit-diagram .wire.hot { stroke: var(--current); stroke-width: 3; stroke-dasharray: 6 4; animation: flow .9s linear infinite; }
 
 /* Parallax: painting layers drift at different speeds and lean away from the pointer.
    Uses the translate property so it adds to any transform a layer already has. */
@@ -413,7 +419,7 @@ select:hover:enabled { background: var(--overlay); }
 
 @media (prefers-reduced-motion: reduce) {
   .rec i, .stage-body, .notice, .feedback, .passage, .numbered-options li, details[open] > :not(summary), .toast, .toast.leaving,
-  .circuit-diagram .gate-box.set, .circuit-diagram .bulb.on circle, .circuit-diagram.tested .wire { animation: none; }
+  .circuit-diagram .gate-box.set, .circuit-diagram .bulb.on circle, .circuit-diagram .wire.hot { animation: none; }
   body, button, summary::before, .gate, .word[draggable="true"], .set-picker label, .circuit-diagram *, .progress__bar i, .tile { transition: none; }
   .hero, .stage > *, .section-title .banner { translate: none; transition: none; }
   .px-float, .px-sway, .px-twinkle { animation: none; }
