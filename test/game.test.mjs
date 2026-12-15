@@ -143,7 +143,7 @@ test('two-team competition: free order 1-7, Wi-Fi unlocks 8-12, then the circuit
       buyPuzzleClue(13);
       assert.equal(team.hearts, 0);
       assert.equal(run(id, 'heart', 13).status, 200, 'out of hearts: the clue is timed instead');
-      assert.equal(team.clueAt - (now - 1), 30000);
+      assert.equal(team.clueAt - (now - 1), 60000);
       assert.equal(publicGame(game, id, now).puzzleClues.length, 1);
     }
     assert.equal(run(id, 'circuit', 13, Array(8).fill('AND')).status, 400);
@@ -184,7 +184,7 @@ test('server lockouts escalate, clues unlock progressively, and the next quiz re
   for (const [i, seconds] of [30, 60, 90, 120, 120].entries()) {
     assert.equal(run('quiz', '1').status, 400);
     assert.equal(team.until - now, seconds * 1000);
-    assert.equal(team.clues, Math.min(3, Math.max(0, i - 1)), 'no two-clue cap');
+    assert.equal(team.clues, Math.min(2, Math.max(0, i - 1)));
     assert.equal(run('quiz', 'where').status, 429);
     now = team.until;
   }
@@ -204,8 +204,7 @@ test('both sheets have 10 class-10 questions, 5 easy and 5 hard, each with a pas
     assert.equal(sheet.length, 10);
     assert.deepEqual(sheet.map(question => question.level), [...Array(5).fill('easy'), ...Array(5).fill('hard')]);
     for (const question of sheet) {
-      assert.equal(question.clues.length, 3, 'two worked clues plus the word shape');
-      assert.match(question.clues[2], new RegExp(`starts with “${question.reward[0]}”`));
+      assert.equal(question.clues.length, 2, 'case files keep two clues; only the main games have more');
       assert.ok(question.passage, `${set}: every question has a passage`);
       assert.equal(question.answers[0], question.reward, 'the passage word is the hidden sentence word');
       assert.ok(isCorrect(question, ` ${question.reward.toUpperCase().replace("'", '’')} `), 'case, spaces and curly apostrophes are ignored');
@@ -228,7 +227,7 @@ test('both sheets have 10 class-10 questions, 5 easy and 5 hard, each with a pas
   assert.equal(questions.B[8].options[0].number + questions.B[8].options[2].number, 4);
 });
 
-test('timed clues after the free hearts wait 30 s, 1 min, 1 min 30 s, then 2 min each', () => {
+test('timed clues after the free hearts wait 1 min for the next three, then 2 min each', () => {
   const game = createGame(accounts.slice(0, 1), 0);
   const team = game.teams.TEAM01;
   team.startedAt = 1;
@@ -252,7 +251,7 @@ test('timed clues after the free hearts wait 30 s, 1 min, 1 min 30 s, then 2 min
     now = team.clueAt;
     assert.equal(publicGame(game, team.id, now).question.clues.length, 1, 'the clue opens on time');
   }
-  assert.deepEqual(waits, [30000, 60000, 90000, 120000, 120000, 120000]);
+  assert.deepEqual(waits, [60000, 60000, 60000, 120000, 120000, 120000], 'after the free hearts: three 1-minute clues, then 2 minutes each');
 });
 
 test('the round lasts 90 minutes; teams can withdraw; the coordinator can cancel and reset a desk', () => {

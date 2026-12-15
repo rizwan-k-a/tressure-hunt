@@ -148,4 +148,4 @@ Open questions for Rizu: should the clock stop on the correct sentence instead? 
 - No coordinator codes during play. Teams pick Set 1 or Set 2 on the clock-in form (the venue tells them which); it can't change afterwards. The coordinator can correct a wrong pick in `/admin` until the team answers a sheet question.
 - Set 1 plays on a light paper theme, Set 2 on the dark theme (whole page, circuit included). The coordinator has a Light/Dark theme button in the console header (kept per laptop).
 - Circuit clues each give one gate: the right gate and the wrong options (8 clues). G1 offers AND/XOR/OR so the five test rows admit exactly one placement.
-- No two-clue cap: sheet questions have 3 clues (the third gives the word's length and first letter); challenges 1 and 7 have 3.
+- Clues: case files have 2; the main games have more (challenge 1: 3, challenge 7: 3, circuit: 8). After the 3 free hearts, the next 3 clues open after 1 min each, then 2 min each.

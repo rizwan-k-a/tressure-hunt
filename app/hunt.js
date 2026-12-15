@@ -12,8 +12,8 @@ const num = n => String(n).padStart(2, '0');
 const time = ms => `${Math.floor(ms / 60000)}m ${Math.floor(ms / 1000) % 60}s`;
 const rules = [
   'You have 90 minutes. Your clock starts when you clock in and stops when all 13 challenges are done.',
-  'You start with 3 hearts. A heart opens a clue straight away. Each challenge has 3 clues, and the circuit has one clue per gate (8).',
-  'Out of hearts? You can still ask for a clue. It opens after 30 s, then 1 min, 1 min 30 s, and 2 min each time after that.',
+  'You start with 3 hearts. A heart opens a clue straight away. Case files have 2 clues; the main games have more (picture puzzle 3, the key 3, the circuit 8).',
+  'Out of hearts? You can still ask for a clue. The next 3 clues open after 1 min each, then every clue after that takes 2 min.',
   'Every case file has a passage. Your answer gives a number (add its digits, or use the number on the right option); type that word of the passage.',
   'A wrong answer or a failed circuit test locks you out for 30 s, rising to 2 min. No skipping.',
   'Challenges 1 to 7 are open in any order. Tap a number above to switch.',
