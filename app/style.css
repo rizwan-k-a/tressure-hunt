@@ -368,3 +368,11 @@ select:hover:enabled, select:focus-visible { background: var(--overlay); }
 @media (prefers-reduced-motion: reduce) {
   .cold-open__land, .streaks, .hero, .stage > *, .section-title .banner { translate: none; transition: none; }
 }
+
+/* Coordinator demo play */
+.demo__bar { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; margin-block: .8rem; }
+.demo__sets { display: flex; gap: .5rem; }
+.demo__map { flex: 1; margin: 0; }
+.demo__answer { padding: .8rem 1rem; border: var(--rule); border-left: 6px solid var(--coral); background: var(--raised); }
+.demo__answer .word { margin-left: .4rem; }
+.demo__map .current button { background: var(--cobalt); color: var(--on-fill); text-decoration: none; }

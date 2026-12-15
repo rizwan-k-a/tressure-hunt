@@ -372,3 +372,21 @@ test('challenge 7 sends each set to its QR; the digit sum points at the position
   game.teams.TEAM01.stage = 2;
   assert.equal(publicGame(game, 'TEAM01', 1).key, null);
 });
+
+test('the coordinator demo play covers both sets with every clue and answer; teams never get it', () => {
+  const game = createGame(accounts.slice(0, 1), 0);
+  Object.assign(game.teams.TEAM01, { startedAt: 0, set: 'A' });
+  const { demo } = publicGame(game, 'admin', 1);
+  for (const set of ['A', 'B']) {
+    assert.deepEqual(demo[set].map(step => step.stage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    for (const stage of quizStages) {
+      const step = demo[set].find(item => item.stage === stage);
+      assert.equal(step.word, questions[set][stage].reward);
+      assert.deepEqual(step.clues, questions[set][stage].clues);
+    }
+    assert.match(demo[set][6].answer, /“I”/);
+    assert.equal(demo[set][12].clues.length, 8);
+  }
+  assert.equal('demo' in publicGame(game, 'TEAM01', 1), false, 'teams never see the demo play');
+  assert.equal('demo' in publicGame(game, null, 1), false);
+});

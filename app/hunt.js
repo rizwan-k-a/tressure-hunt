@@ -582,6 +582,7 @@ function Admin({ data, now, busy, send }) {
       <div className="team-meta">{tag(`${data.leaderboard.length} of ${data.teams.length} desks clocked in`, 'gold')}<a href="/leaderboard">Open the leaderboard</a></div>
     </div>
     <Standings data={data} now={now} expanded />
+    {data.demo && <DemoPlay demo={data.demo} />}
     <section className="panel"><h2>Desk monitor</h2><div className="scroll">
       <table><thead><tr><th>Desk / set</th><th>Progress / clock</th><th>Hearts / wrong</th><th>Tab switches</th><th>Coordinator action</th></tr></thead>
         <tbody>{data.teams.map(t => {
@@ -633,4 +634,41 @@ function DeskAction({ team, busy, send }) {
   return <span className="confirm">
     {running && <button className="quiet" disabled={busy} onClick={() => setConfirm('cancel')}>Cancel team</button>}
     <button className="quiet" disabled={busy} onClick={() => setConfirm('delete')}>Delete team data</button></span>;
+}
+
+// Coordinator-only reference: step through either set with every clue and answer shown.
+function DemoPlay({ demo }) {
+  const [set, setSet] = useState('A');
+  const [index, setIndex] = useState(0);
+  const steps = demo[set];
+  const step = steps[index];
+  return <section className="panel demo">
+    <h2>Demo play, for reference</h2>
+    <p className="muted">Every clue and answer is open here. Teams never see this page.</p>
+    <div className="demo__bar">
+      <div className="demo__sets" role="group" aria-label="Question set">{['A', 'B'].map(value =>
+        <button key={value} type="button" aria-pressed={set === value} className={set === value ? 'primary' : 'quiet'}
+          onClick={() => setSet(value)}>{value === 'A' ? 'Set 1' : 'Set 2'}</button>)}</div>
+      <ol className="stage-map demo__map">{steps.map((item, i) => <li key={item.stage} className={i === index ? 'current' : 'open'}>
+        <button type="button" onClick={() => setIndex(i)}><span className="sr-only">{item.title}</span>{item.stage === 14 ? '✓' : num(item.stage)}</button></li>)}</ol>
+    </div>
+    <article className="demo__step stage-body" key={`${set}-${index}`}>
+      <p className="case-no">{step.stage === 14 ? 'Endgame' : `/${num(step.stage)}`} {step.category && tag(step.category, 'gold')} {step.level && tag(step.level === 'easy' ? 'Warm-up' : 'Tougher one')}</p>
+      <h3>{step.title}</h3>
+      <p className="prompt">{step.task}</p>
+      {step.chart && <Chart chart={step.chart} />}
+      {step.passage && <blockquote className="passage">{step.passage}</blockquote>}
+      {step.options && <ol className="numbered-options">{step.options.map(option => <li key={option.key}><strong>{option.key}</strong> <span>{option.text}</span> <b className="option-number">{option.number}</b></li>)}</ol>}
+      {step.rows && <div className="scroll"><table><thead><tr><th>A B C D</th><th>Bulb G6</th><th>Bulb G7</th><th>Bulb G8</th></tr></thead>
+        <tbody>{step.rows.map(({ input, bulbs }) => <tr key={input.join('')}><th>{input.join(' ')}</th>
+          {bulbs.map((bit, i) => <td key={i}>{bit ? '● lit' : '○ dark'}</td>)}</tr>)}</tbody></table></div>}
+      {step.clues.map((clue, i) => <p className="notice" key={clue}><strong>Clue {i + 1}:</strong> {clue}</p>)}
+      <p className="demo__answer"><strong>Answer:</strong> {step.answer}{step.word && <> <span className="word">{step.word}</span></>}</p>
+    </article>
+    <div className="controls">
+      <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>Previous</button>
+      <span>{index + 1} of {steps.length}</span>
+      <button type="button" className="primary" disabled={index === steps.length - 1} onClick={() => setIndex(index + 1)}>Next</button>
+    </div>
+  </section>;
 }
