@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { circuitInputs, evaluateCircuit, gateOptions, slide, wiring } from '../lib/puzzles.mjs';
-import { ColorBar, Landscape, Poster, Scene, sceneFor } from './design/geometry';
+import { ColorBar, Landscape, Poster, Scene, sceneFor, Supergraphic } from './design/geometry';
 import { setLabel } from '../lib/roster.mjs';
 
 const stages = ['Picture puzzle', 'Case File 02', 'Case File 03', 'Case File 04', 'Case File 05', 'Case File 06',
@@ -206,6 +206,7 @@ function Login({ mode, desks = [], round = 1, busy, send, onSet, onPick }) {
   return <div className="cold-open">
     <span className="streaks" aria-hidden="true"><i /><i /><i /></span>
     <Landscape className="cold-open__land" sky={false} />
+    <Supergraphic className="cold-open__stripes" />
     <div className="wrap entry">
       <section className="hero">
         <p className="kicker">The Sentence Hunt, Scranton edition</p>

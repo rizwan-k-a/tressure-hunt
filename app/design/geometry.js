@@ -79,3 +79,14 @@ export function Landscape({ className = '', mast = true, sky = true }) {
     <path d={wave(22, 210, .4, 365)} fill="var(--navy)" />
   </svg>;
 }
+
+// Supergraphic: one band of flat 1970s stripes arcing in from the corner and running off the sheet.
+export function Supergraphic({ className = '' }) {
+  const bands = ['var(--coral)', 'var(--ochre)', 'var(--cyan)', 'var(--cobalt)'];
+  return <svg className={`supergraphic ${className}`} viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+    {bands.map((color, i) => {
+      const r = 360 - i * 46;
+      return <path key={color} d={`M 400 ${400 - r} A ${r} ${r} 0 0 0 ${400 - r} 400`} fill="none" stroke={color} strokeWidth="34" />;
+    })}
+  </svg>;
+}

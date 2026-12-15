@@ -376,3 +376,11 @@ select:hover:enabled, select:focus-visible { background: var(--overlay); }
 .demo__answer { padding: .8rem 1rem; border: var(--rule); border-left: 6px solid var(--coral); background: var(--raised); }
 .demo__answer .word { margin-left: .4rem; }
 .demo__map .current button { background: var(--cobalt); color: var(--on-fill); text-decoration: none; }
+
+/* Login supergraphic: warm stripes arcing in from the bottom-right corner, behind the sign-in card. */
+.supergraphic { display: block; pointer-events: none; }
+.cold-open__stripes { position: absolute; right: -4vw; bottom: -6vh; width: min(52vw, 78vh); height: auto; opacity: .9;
+  translate: calc(var(--mx, 0) * -18px) calc(var(--scroll, 0) * .2px + var(--my, 0) * -10px); transition: translate .12s linear; }
+.cold-open .entry { z-index: 1; }
+@media (max-width: 730px) { .cold-open__stripes { width: 80vw; opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .cold-open__stripes { translate: none; transition: none; } }
