@@ -124,17 +124,39 @@ export default function Hunt({ mode }) {
   }
 
   const admin = Boolean(data?.teams);
-  // Question Set 1 plays on the light paper theme, Set 2 on the dark one. The login picker previews it.
-  // The coordinator switches the console between the two themes; the choice is kept on this laptop.
+  // Themes: light by default; a team on Question Set 2 starts dark (the login set picker previews it).
+  // Anyone can switch with the toggle in the header (desk managers decide when); the choice is kept per laptop and page.
   const [preview, setPreview] = useState('');
-  const [staffLight, setStaffLight] = useState(false);
-  useEffect(() => { setStaffLight(localStorage.getItem('hunt-theme') === 'light'); }, []);
-  const toggleStaffTheme = () => setStaffLight(light => {
-    localStorage.setItem('hunt-theme', light ? 'dark' : 'light');
-    return !light;
-  });
-  const light = mode === 'team' ? (team ? team.set : preview) === 'A' : admin && staffLight;
+  const scope = team ? `desk-${team.id}` : mode === 'team' ? 'login' : 'staff';
+  const [overrides, setOverrides] = useState({});
+  useEffect(() => {
+    try { setOverrides(JSON.parse(localStorage.getItem('hunt-theme') || '{}')); } catch { setOverrides({}); }
+  }, []);
+  const preferred = team ? team.set !== 'B' : mode === 'team' ? preview !== 'B' : true;
+  const light = overrides[scope] ? overrides[scope] === 'light' : preferred;
+  function toggleTheme() {
+    const next = { ...overrides, [scope]: light ? 'dark' : 'light' };
+    setOverrides(next);
+    // The login page's choice is not saved: picking a set there shows that set's theme again.
+    const { login, ...saved } = next;
+    localStorage.setItem('hunt-theme', JSON.stringify(saved));
+  }
   useEffect(() => { document.documentElement.classList.toggle('theme-light', light); }, [light]);
+  // Parallax: scroll depth and pointer position feed CSS variables; layers move at different speeds.
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const root = document.documentElement.style;
+    let frame = 0;
+    const queue = fn => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fn); };
+    const onScroll = () => queue(() => root.setProperty('--scroll', String(Math.round(scrollY))));
+    const onPointer = event => queue(() => {
+      root.setProperty('--mx', (event.clientX / innerWidth * 2 - 1).toFixed(3));
+      root.setProperty('--my', (event.clientY / innerHeight * 2 - 1).toFixed(3));
+    });
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('pointermove', onPointer, { passive: true });
+    return () => { removeEventListener('scroll', onScroll); removeEventListener('pointermove', onPointer); cancelAnimationFrame(frame); };
+  }, []);
   return <>
     <header className="top"><div className="wrap masthead">
       <a className="brand" href="/"><ColorBar /><span>The Sentence Hunt</span><span className="submark">Round {data?.round ?? 1}, Scranton office</span></a>
@@ -144,8 +166,8 @@ export default function Hunt({ mode }) {
         <a aria-current={mode === 'team' ? 'page' : undefined} href="/">Team portal</a>
         {admin && <a aria-current={mode === 'leaderboard' ? 'page' : undefined} href="/leaderboard">Leaderboard</a>}
         <a aria-current={mode === 'admin' ? 'page' : undefined} href="/admin">Coordinator</a>
-        {admin && mode !== 'team' && <button className="quiet" type="button" aria-pressed={staffLight} onClick={toggleStaffTheme}>
-          {staffLight ? 'Dark theme' : 'Light theme'}</button>}
+        <button className="quiet theme-toggle" type="button" aria-label={light ? 'Switch to the dark theme' : 'Switch to the light theme'}
+          onClick={toggleTheme}><span aria-hidden="true">{light ? '☾' : '☀'}</span> {light ? 'Dark' : 'Light'}</button>
         {(team || admin) && <button className="quiet" type="button" disabled={busy} onClick={() => send('logout')}>Sign out</button>}
       </nav>
     </div></header>
@@ -161,7 +183,7 @@ export default function Hunt({ mode }) {
         : mode === 'team' && team ? <Team data={data} now={now} busy={busy} send={send} message={message} />
         : mode === 'team' && admin ? <p className="notice">You’re signed in as the coordinator. Open the <a href="/admin">console</a> or the <a href="/leaderboard">leaderboard</a>, or sign out to clock in at a desk.</p>
         : mode !== 'team' && team ? <p className="notice">The leaderboard and console are for the coordinator. Sign out of your desk first.</p>
-        : <Login mode={mode} desks={data.desks} round={data.round} busy={busy} send={send} onSet={setPreview} />)}
+        : <Login mode={mode} desks={data.desks} round={data.round} busy={busy} send={send} onSet={setPreview} onPick={() => setOverrides(({ login, ...rest }) => rest)} />)}
     </main>
     <footer className="footer"><div className="wrap">
       <dl className="credits">
@@ -174,12 +196,12 @@ export default function Hunt({ mode }) {
   </>;
 }
 
-function Login({ mode, desks = [], round = 1, busy, send, onSet }) {
+function Login({ mode, desks = [], round = 1, busy, send, onSet, onPick }) {
   const [desk, setDesk] = useState('');
   const [set, setSet] = useState('');
   const chosen = desks.find(item => item.id === desk);
   const needsSet = !chosen?.hasSet;
-  const pick = value => { setSet(value); onSet(value); };
+  const pick = value => { setSet(value); onSet(value); onPick?.(); };
   const free = desks.filter(item => !item.claimed).length;
   return <div className="cold-open">
     <span className="streaks" aria-hidden="true"><i /><i /><i /></span>
@@ -194,7 +216,6 @@ function Login({ mode, desks = [], round = 1, busy, send, onSet }) {
           <div><dt>Minutes</dt><dd>90</dd></div>
           <div><dt>Desks open</dt><dd>{free}/{desks.length || 16}</dd></div>
         </dl>
-        <Poster variant="floor" image="/posters/rooftop/rooftop-remix.jpg" number={num(round)} caption="Previously on The Sentence Hunt: nothing. This is the first episode." />
       </section>
       {mode === 'team' ? <section className="panel signin">
         <h2>Clock in</h2>
@@ -208,14 +229,14 @@ function Login({ mode, desks = [], round = 1, busy, send, onSet }) {
             {desks.map(item => <option key={item.id} value={item.id} disabled={item.claimed}>
               {item.name}{item.claimed ? ' (taken)' : item.registered ? ' (rejoin)' : ''}</option>)}
           </select></label>
-          {chosen?.registered ? <p className="muted">This desk already has a team. Clocking in rejoins it; your clock keeps its original start.</p>
-            : <label>Your team name<input name="teamName" autoComplete="off" required minLength={2} maxLength={40} placeholder="Paper Tigers" /></label>}
           {needsSet && <fieldset className="set-picker"><legend>Question set</legend>
             {[['A', 'Set 1', 'Light paper'], ['B', 'Set 2', 'Dark paper']].map(([value, label, look]) =>
               <label key={value} className={set === value ? 'picked' : ''}><input type="radio" name="set" value={value} required
                 checked={set === value} onChange={() => pick(value)} /><strong>{label}</strong><small>{look}</small></label>)}
-            <small className="muted">The coordinator tells you which set to pick. It can’t be changed after you clock in.</small>
+            <small className="muted">The coordinator or desk manager tells you which set to pick. It can’t be changed after you clock in.</small>
           </fieldset>}
+          {chosen?.registered ? <p className="muted">This desk already has a team. Clocking in rejoins it; your clock keeps its original start.</p>
+            : <label>Your team name<input name="teamName" autoComplete="off" required minLength={2} maxLength={40} placeholder="Paper Tigers" /></label>}
           <button disabled={busy || !desk || (needsSet && !set)} className="primary">{busy ? 'Checking…' : 'Clock in'}</button>
         </form>
         <p className="muted small">Running the event? <a href="/admin">Coordinator sign-in</a></p>

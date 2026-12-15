@@ -342,3 +342,29 @@ select:hover:enabled, select:focus-visible { background: var(--overlay); }
   .circuit-diagram .gate-box.set, .circuit-diagram .bulb.on circle, .circuit-diagram.tested .wire { animation: none; }
   summary::before, select, .gate, .word[draggable="true"], .set-picker label, .circuit-diagram * { transition: none; }
 }
+
+/* Login fits one screen: a smaller title, the form beside it, no poster. */
+.cold-open { min-height: calc(100svh - 4.8rem); display: flex; align-items: center; }
+.cold-open .entry { width: 100%; align-items: center; padding-block: clamp(1.2rem, 4vh, 2.6rem); }
+.cold-open .hero h1 { font-size: clamp(3rem, 7.5vw, 6rem); margin-bottom: .8rem; line-height: .9; }
+.cold-open .lede { font-size: 1.05rem; margin-block: .4rem; }
+.cold-open .facts { margin-top: 1.1rem; }
+.cold-open .signin { padding: clamp(1rem, 2vw, 1.4rem); }
+.cold-open .signin h2 { font-size: clamp(1.7rem, 2.8vw, 2.3rem); margin-block: 0 .3rem; }
+.cold-open .signin > p { margin-block: 0 .7rem; }
+.cold-open .signin form { gap: .55rem; }
+.cold-open .signin input, .cold-open .signin select { padding: .55rem .7rem; font-size: 1rem; }
+.cold-open .signin .primary { padding: .8rem; }
+.cold-open .set-picker label { padding: .5rem .7rem; }
+.theme-toggle { display: inline-flex; align-items: center; gap: .35rem; }
+
+/* Parallax: background layers drift slower than the page and lean away from the pointer.
+   Uses the translate property so it adds to any transform a layer already has. */
+.cold-open__land { translate: calc(var(--mx, 0) * -14px) calc(var(--scroll, 0) * .3px); transition: translate .12s linear; }
+.streaks { translate: calc(var(--mx, 0) * 8px) calc(var(--scroll, 0) * .15px + var(--my, 0) * 4px); transition: translate .12s linear; }
+.hero { translate: calc(var(--mx, 0) * 4px) calc(var(--scroll, 0) * -.06px); transition: translate .12s linear; }
+.stage > * { translate: calc(var(--mx, 0) * -5px) calc(var(--my, 0) * -3px); transition: translate .15s linear; }
+.section-title .banner { translate: 0 calc(var(--scroll, 0) * .08px); }
+@media (prefers-reduced-motion: reduce) {
+  .cold-open__land, .streaks, .hero, .stage > *, .section-title .banner { translate: none; transition: none; }
+}
