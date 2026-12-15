@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomInt } from 'node:crypto';
-import { createGame, play, publicGame, circuitTargets, bulbGates, rankings, elapsed, upgradeGame } from '../lib/game.mjs';
+import { createGame, play, publicGame, keyPassages, circuitTargets, bulbGates, rankings, elapsed, upgradeGame } from '../lib/game.mjs';
 import { roster } from '../lib/roster.mjs';
 import { questions, quizStages, isCorrect } from '../lib/questions.mjs';
 import { evaluateCircuit, gateOptions, slide, solved, shuffledBoard } from '../lib/puzzles.mjs';
@@ -40,14 +40,24 @@ test('vault shuffles are permutations, unsolved and solvable; moves cannot wrap 
   assert.equal(slide([1, 2, 0, 3, 4, 5, 6, 7, 8], 3), null);
 });
 
-test('the bulb test rows admit only two of 2,916 placements, both agreeing with the clues', () => {
+test('the bulb test rows admit exactly one of 2,916 placements, and every gate clue matches it', () => {
   const combinations = gateOptions.reduce((list, options) => list.flatMap(gates => options.map(gate => [...gates, gate])), [[]]);
   assert.equal(combinations.length, 2916);
   const passing = combinations.filter(gates => circuitTargets.every(({ input, bulbs }) =>
     bulbGates.every((gate, i) => evaluateCircuit(gates, input)[gate] === bulbs[i])));
-  assert.equal(passing.length, 2);
-  assert.ok(passing.some(gates => gates.join() === circuit.join()));
+  assert.deepEqual(passing, [circuit], 'only one placement lights every row');
   for (const gates of passing) assert.deepEqual([gates[2], gates[6], gates[7]], ['NAND', 'OR', 'AND'], 'clues: G3 NAND, G7 OR, G8 AND');
+  const game = createGame(accounts.slice(0, 1), 0);
+  Object.assign(game.teams.TEAM01, { startedAt: 0, stage: 13, clues: 8 });
+  const view = publicGame(game, 'TEAM01', 1);
+  assert.equal(view.clueTotal, 8, 'one clue per gate');
+  assert.equal(view.puzzleClues[0], 'G3 is NAND, not AND or XOR.');
+  for (const clue of view.puzzleClues) {
+    const [, n, gate, others] = clue.match(/^G(\d) is (\w+), not (.+)\.$/);
+    assert.equal(gate, circuit[n - 1], clue);
+    assert.deepEqual(others.split(' or ').sort(), gateOptions[n - 1].filter(option => option !== gate).sort(), clue);
+  }
+  assert.deepEqual(view.puzzleClues.map(clue => clue.slice(0, 2)).sort(), ['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8'], 'one clue per gate');
   assert.deepEqual(evaluateCircuit(circuit), Array(8).fill(1));
   assert.ok(new Set(circuitTargets.map(row => row.bulbs.join(''))).size >= 3, 'rows light different bulbs');
 });
@@ -59,18 +69,21 @@ test('two-team competition: free order 1-7, Wi-Fi unlocks 8-12, then the circuit
     return play(game, who, { action, stage, value, teamId }, now++, { verifyCoordinator: (password, gate) => gate === 'seven' && password === 'test-wifi' });
   }
   assert.equal(run('TEAM01', 'slide', 1, 4).status, 409);
-  const clockIn = (id, claim, teamName) => play(game, id, { action: 'clock-in', value: claim, teamName }, now++);
-  assert.equal(clockIn('TEAM01', 'claim-1', 'Odd Squad').status, 200);
-  assert.equal(clockIn('TEAM02', 'claim-2', 'Even Stevens').status, 200);
-  assert.equal(game.teams.TEAM01.set, null, 'no sheet until the coordinator picks one');
-  assert.equal(run('TEAM01', 'open', 1, 2).status, 200);
-  assert.equal(publicGame(game, 'TEAM01', now).question, null);
-  assert.equal(run('TEAM01', 'quiz', 2, 'A').status, 409, 'waiting for the coordinator to choose a set');
-  assert.notEqual(run('TEAM01', 'set-sheet', null, 'A', 'TEAM01').status, 200, 'only the coordinator picks the sheet');
-  assert.equal(game.teams.TEAM01.set, null);
+  const clockIn = (id, claim, teamName, set) => play(game, id, { action: 'clock-in', value: claim, teamName, set }, now++);
+  assert.equal(clockIn('TEAM01', 'claim-1', 'Odd Squad').status, 400, 'a new team must pick its question set');
+  assert.equal(clockIn('TEAM01', 'claim-1', 'Odd Squad', 'C').status, 400);
+  assert.equal(game.teams.TEAM01.startedAt, null);
+  assert.equal(clockIn('TEAM01', 'claim-1', 'Odd Squad', 'A').status, 200);
+  assert.equal(clockIn('TEAM02', 'claim-2', 'Even Stevens', 'B').status, 200);
+  assert.deepEqual([game.teams.TEAM01.set, game.teams.TEAM02.set], ['A', 'B'], 'teams choose their set at clock-in');
+  assert.equal(play(game, 'TEAM01', { action: 'release' }, now++).status, 200);
+  assert.equal(clockIn('TEAM01', 'claim-3', 'Odd Squad', 'B').status, 200);
+  assert.equal(game.teams.TEAM01.set, 'A', 'the set cannot change after clock-in');
+  assert.notEqual(run('TEAM01', 'set-sheet', null, 'B', 'TEAM01').status, 200, 'teams cannot switch sets');
   assert.equal(run('admin', 'set-sheet', null, 'C', 'TEAM01').status, 400);
+  assert.equal(run('admin', 'set-sheet', null, 'B', 'TEAM01').status, 200, 'the coordinator can fix a wrong pick');
   assert.equal(run('admin', 'set-sheet', null, 'A', 'TEAM01').status, 200);
-  assert.equal(run('admin', 'set-sheet', null, 'B', 'TEAM02').status, 200);
+  assert.equal(publicGame(game, null, now).desks.find(desk => desk.id === 'TEAM01').hasSet, true);
   for (const id of ['TEAM02', 'TEAM01']) {
     const team = game.teams[id];
     function buyPuzzleClue(stage) {
@@ -130,7 +143,7 @@ test('two-team competition: free order 1-7, Wi-Fi unlocks 8-12, then the circuit
       buyPuzzleClue(13);
       assert.equal(team.hearts, 0);
       assert.equal(run(id, 'heart', 13).status, 200, 'out of hearts: the clue is timed instead');
-      assert.equal(team.clueAt - (now - 1), 30000);
+      assert.equal(team.clueAt - (now - 1), 60000);
       assert.equal(publicGame(game, id, now).puzzleClues.length, 1);
     }
     assert.equal(run(id, 'circuit', 13, Array(8).fill('AND')).status, 400);
@@ -191,7 +204,7 @@ test('both sheets have 10 class-10 questions, 5 easy and 5 hard, each with a pas
     assert.equal(sheet.length, 10);
     assert.deepEqual(sheet.map(question => question.level), [...Array(5).fill('easy'), ...Array(5).fill('hard')]);
     for (const question of sheet) {
-      assert.equal(question.clues.length, 2);
+      assert.equal(question.clues.length, 2, 'case files keep two clues; only the main games have more');
       assert.ok(question.passage, `${set}: every question has a passage`);
       assert.equal(question.answers[0], question.reward, 'the passage word is the hidden sentence word');
       assert.ok(isCorrect(question, ` ${question.reward.toUpperCase().replace("'", '’')} `), 'case, spaces and curly apostrophes are ignored');
@@ -214,7 +227,7 @@ test('both sheets have 10 class-10 questions, 5 easy and 5 hard, each with a pas
   assert.equal(questions.B[8].options[0].number + questions.B[8].options[2].number, 4);
 });
 
-test('timed clues after the free hearts wait 30 s, 1 min, 1 min 30 s, then 2 min each', () => {
+test('timed clues after the free hearts wait 1 min for the next three, then 2 min each', () => {
   const game = createGame(accounts.slice(0, 1), 0);
   const team = game.teams.TEAM01;
   team.startedAt = 1;
@@ -238,30 +251,30 @@ test('timed clues after the free hearts wait 30 s, 1 min, 1 min 30 s, then 2 min
     now = team.clueAt;
     assert.equal(publicGame(game, team.id, now).question.clues.length, 1, 'the clue opens on time');
   }
-  assert.deepEqual(waits, [30000, 60000, 90000, 120000, 120000, 120000]);
+  assert.deepEqual(waits, [60000, 60000, 60000, 120000, 120000, 120000], 'after the free hearts: three 1-minute clues, then 2 minutes each');
 });
 
 test('the round lasts 90 minutes; teams can withdraw; the coordinator can cancel and reset a desk', () => {
   const game = createGame(roster, 0);
-  play(game, 'JIM', { action: 'clock-in', value: 'a', teamName: 'Pranksters' }, 0);
+  play(game, 'JIM', { action: 'clock-in', value: 'a', teamName: 'Pranksters', set: 'A' }, 0);
   assert.equal(publicGame(game, 'JIM', 60 * 60000).team.status, 'running');
   assert.equal(play(game, 'JIM', { action: 'slide', stage: 1, value: 8 }, 90 * 60000).status, 409);
   assert.equal(elapsed(game.teams.JIM, 200 * 60000), 90 * 60000, 'the clock caps at 90 minutes');
   assert.equal(rankings(game, 200 * 60000)[0].status, 'timeout');
 
-  play(game, 'PAM', { action: 'clock-in', value: 'b', teamName: 'Art School' }, 1000);
+  play(game, 'PAM', { action: 'clock-in', value: 'b', teamName: 'Art School', set: 'A' }, 1000);
   assert.equal(play(game, 'PAM', { action: 'withdraw' }, 61000).status, 200);
   assert.equal(elapsed(game.teams.PAM, 999999), 60000);
   assert.equal(play(game, 'PAM', { action: 'heart', stage: 1 }, 62000).status, 409);
 
-  play(game, 'KEVIN', { action: 'clock-in', value: 'c', teamName: 'Chili' }, 0);
+  play(game, 'KEVIN', { action: 'clock-in', value: 'c', teamName: 'Chili', set: 'A' }, 0);
   assert.equal(play(game, 'admin', { action: 'reset', teamId: 'KEVIN' }, 10).status, 409, 'cancel before reset');
   assert.equal(play(game, 'admin', { action: 'cancel', teamId: 'KEVIN' }, 20).status, 200);
   assert.equal(game.teams.KEVIN.claimedBy, null);
-  assert.equal(play(game, 'KEVIN', { action: 'clock-in', value: 'd', teamName: 'Again' }, 30).status, 409);
+  assert.equal(play(game, 'KEVIN', { action: 'clock-in', value: 'd', teamName: 'Again', set: 'A' }, 30).status, 409);
   assert.equal(play(game, 'admin', { action: 'reset', teamId: 'KEVIN' }, 40).status, 200);
   assert.equal(game.teams.KEVIN.startedAt, null);
-  assert.equal(play(game, 'KEVIN', { action: 'clock-in', value: 'd', teamName: 'Again' }, 50).status, 200);
+  assert.equal(play(game, 'KEVIN', { action: 'clock-in', value: 'd', teamName: 'Again', set: 'A' }, 50).status, 200);
   assert.equal(game.teams.KEVIN.teamName, 'Again');
 });
 
@@ -280,18 +293,18 @@ test('desk claims: first laptop wins, sign-out or coordinator release frees it, 
   const game = createGame(roster, 0);
   const team = game.teams.PAM;
   assert.equal(play(game, 'PAM', { action: 'clock-in', value: 'laptop-a' }, 90).status, 400, 'a team name is required');
-  assert.equal(play(game, 'PAM', { action: 'clock-in', value: 'laptop-a', teamName: 'x' }, 95).status, 400);
-  assert.equal(play(game, 'PAM', { action: 'clock-in', value: 'laptop-a', teamName: '  Paper   Tigers ' }, 100).status, 200);
+  assert.equal(play(game, 'PAM', { action: 'clock-in', value: 'laptop-a', teamName: 'x', set: 'A' }, 95).status, 400);
+  assert.equal(play(game, 'PAM', { action: 'clock-in', value: 'laptop-a', teamName: '  Paper   Tigers ', set: 'A' }, 100).status, 200);
   assert.equal(team.teamName, 'Paper Tigers');
   assert.equal(team.startedAt, 100);
-  assert.equal(play(game, 'PAM', { action: 'clock-in', value: 'laptop-b', teamName: 'Impostors' }, 110).status, 409);
+  assert.equal(play(game, 'PAM', { action: 'clock-in', value: 'laptop-b', teamName: 'Impostors', set: 'A' }, 110).status, 409);
   assert.equal(play(game, 'PAM', { action: 'clock-in', value: 'laptop-a' }, 115).changed, false);
   assert.equal(publicGame(game, null, 120).desks.find(desk => desk.id === 'PAM').claimed, true);
   assert.equal('claimedBy' in publicGame(game, 'PAM', 120).team, false, 'the claim token never reaches the browser');
   assert.equal(play(game, 'admin', { action: 'release', teamId: 'PAM' }, 130).status, 200);
   assert.equal(play(game, 'PAM', { action: 'clock-in', value: 'laptop-b' }, 140).status, 200);
   assert.equal(play(game, 'PAM', { action: 'release' }, 150).status, 200);
-  assert.equal(play(game, 'PAM', { action: 'clock-in', value: 'laptop-c', teamName: 'Renamed' }, 160).status, 200);
+  assert.equal(play(game, 'PAM', { action: 'clock-in', value: 'laptop-c', teamName: 'Renamed', set: 'A' }, 160).status, 200);
   assert.equal(team.startedAt, 100, 'signing in again keeps the original start time');
   assert.equal(team.teamName, 'Paper Tigers', 'the registered team name stays');
   assert.equal(publicGame(game, 'admin', 200).leaderboard[0].teamName, 'Paper Tigers');
@@ -303,7 +316,7 @@ test('games saved before the revision are upgraded and keep playing', () => {
   const game = createGame(roster, 0);
   for (const team of Object.values(game.teams)) for (const key of ['waits', 'clueAt', 'withdrawnAt', 'cancelledBy']) delete team[key];
   upgradeGame(game);
-  assert.equal(play(game, 'JIM', { action: 'clock-in', value: 'a', teamName: 'Old Save' }, 0).status, 200);
+  assert.equal(play(game, 'JIM', { action: 'clock-in', value: 'a', teamName: 'Old Save', set: 'A' }, 0).status, 200);
   assert.equal(publicGame(game, 'JIM', 10).team.status, 'running');
   // A linear save: Dwight is on case file 05, Pam waits at the old coordinator check after 12.
   Object.assign(game.teams.DWIGHT, { stage: 5, set: 'B', startedAt: 0 });
@@ -317,7 +330,7 @@ test('games saved before the revision are upgraded and keep playing', () => {
 test("switching challenges keeps each one's clues and lockout", () => {
   const game = createGame(accounts.slice(0, 1), 0);
   const team = game.teams.TEAM01;
-  play(game, 'TEAM01', { action: 'clock-in', value: 'a', teamName: 'Odd Squad' }, 0);
+  play(game, 'TEAM01', { action: 'clock-in', value: 'a', teamName: 'Odd Squad', set: 'A' }, 0);
   play(game, 'admin', { action: 'set-sheet', value: 'A', teamId: 'TEAM01' }, 0);
   const run = (action, value, now) => play(game, 'TEAM01', { action, stage: team.stage, value }, now);
   run('open', 2, 10);
@@ -332,8 +345,8 @@ test("switching challenges keeps each one's clues and lockout", () => {
 
 test("the coordinator can delete one team's data, even mid-game, and it leaves the leaderboard", () => {
   const game = createGame(roster, 0);
-  play(game, 'OSCAR', { action: 'clock-in', value: 'a', teamName: 'Accountants' }, 0);
-  play(game, 'ANGELA', { action: 'clock-in', value: 'b', teamName: 'Cats' }, 0);
+  play(game, 'OSCAR', { action: 'clock-in', value: 'a', teamName: 'Accountants', set: 'A' }, 0);
+  play(game, 'ANGELA', { action: 'clock-in', value: 'b', teamName: 'Cats', set: 'A' }, 0);
   assert.equal(rankings(game, 10).length, 2);
   assert.equal(play(game, 'admin', { action: 'delete', teamId: 'OSCAR' }, 20).status, 200);
   assert.deepEqual(rankings(game, 30).map(row => row.id), ['ANGELA']);
@@ -341,5 +354,39 @@ test("the coordinator can delete one team's data, even mid-game, and it leaves t
   assert.equal(game.teams.OSCAR.claimedBy, null);
   assert.deepEqual(game.teams.OSCAR.attempts, []);
   assert.equal(play(game, 'admin', { action: 'delete', teamId: 'OSCAR' }, 40).status, 409, 'nothing left to delete');
-  assert.equal(play(game, 'OSCAR', { action: 'clock-in', value: 'c', teamName: 'New Oscar' }, 50).status, 200);
+  assert.equal(play(game, 'OSCAR', { action: 'clock-in', value: 'c', teamName: 'New Oscar', set: 'A' }, 50).status, 200);
+});
+
+test('challenge 7 sends each set to its QR; the digit sum points at the position-7 word', () => {
+  for (const [set, number] of [['A', 39], ['B', 78]]) {
+    const words = keyPassages[set].split(/\s+/);
+    const position = String(number).split('').reduce((sum, digit) => sum + Number(digit), 0);
+    assert.equal(words.filter(word => word === 'I').length, 1, 'the key word appears once');
+    assert.equal(words[position - 1], 'I', `set ${set}: QR ${number}`);
+  }
+  const game = createGame(accounts.slice(0, 1), 0);
+  Object.assign(game.teams.TEAM01, { startedAt: 0, stage: 7, set: 'B' });
+  assert.deepEqual(publicGame(game, 'TEAM01', 1).key, { place: 'the third floor', passage: keyPassages.B });
+  game.teams.TEAM01.set = 'A';
+  assert.equal(publicGame(game, 'TEAM01', 1).key.place, 'the quadrangle');
+  game.teams.TEAM01.stage = 2;
+  assert.equal(publicGame(game, 'TEAM01', 1).key, null);
+});
+
+test('the coordinator demo play covers both sets with every clue and answer; teams never get it', () => {
+  const game = createGame(accounts.slice(0, 1), 0);
+  Object.assign(game.teams.TEAM01, { startedAt: 0, set: 'A' });
+  const { demo } = publicGame(game, 'admin', 1);
+  for (const set of ['A', 'B']) {
+    assert.deepEqual(demo[set].map(step => step.stage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    for (const stage of quizStages) {
+      const step = demo[set].find(item => item.stage === stage);
+      assert.equal(step.word, questions[set][stage].reward);
+      assert.deepEqual(step.clues, questions[set][stage].clues);
+    }
+    assert.match(demo[set][6].answer, /“I”/);
+    assert.equal(demo[set][12].clues.length, 8);
+  }
+  assert.equal('demo' in publicGame(game, 'TEAM01', 1), false, 'teams never see the demo play');
+  assert.equal('demo' in publicGame(game, null, 1), false);
 });

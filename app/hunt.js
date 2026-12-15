@@ -12,12 +12,12 @@ const num = n => String(n).padStart(2, '0');
 const time = ms => `${Math.floor(ms / 60000)}m ${Math.floor(ms / 1000) % 60}s`;
 const rules = [
   'You have 90 minutes. Your clock starts when you clock in and stops when all 13 challenges are done.',
-  'You start with 3 hearts. A heart opens a clue straight away (2 clues per challenge).',
-  'Out of hearts? You can still ask for a clue. It opens after 30 s, then 1 min, 1 min 30 s, and 2 min each time after that.',
+  'You start with 3 hearts. A heart opens a clue straight away. Case files have 2 clues; the main games have more (picture puzzle 3, the key 3, the circuit 8).',
+  'Out of hearts? You can still ask for a clue. The next 3 clues open after 1 min each, then every clue after that takes 2 min.',
   'Every case file has a passage. Your answer gives a number (add its digits, or use the number on the right option); type that word of the passage.',
   'A wrong answer or a failed circuit test locks you out for 30 s, rising to 2 min. No skipping.',
   'Challenges 1 to 7 are open in any order. Tap a number above to switch.',
-  'Challenge 7: find the key and type it in. That opens challenges 8 to 12, in any order.',
+  'Challenge 7: go to the place it names and scan the QR. Add the digits of its number and type that word of the challenge 7 passage. The key opens challenges 8 to 12, in any order.',
   'Finish all 12 to open challenge 13, the logic-gate circuit. Light every bulb to open the final sentence.',
   'Challenges 1, 7 and 13 reveal the words for positions 1, 7 and 13. The rest only show as answered; all 13 words appear together for the final sentence.'
 ];
@@ -124,6 +124,39 @@ export default function Hunt({ mode }) {
   }
 
   const admin = Boolean(data?.teams);
+  // Themes: light by default; a team on Question Set 2 starts dark (the login set picker previews it).
+  // Anyone can switch with the toggle in the header (desk managers decide when); the choice is kept per laptop and page.
+  const [preview, setPreview] = useState('');
+  const scope = team ? `desk-${team.id}` : mode === 'team' ? 'login' : 'staff';
+  const [overrides, setOverrides] = useState({});
+  useEffect(() => {
+    try { setOverrides(JSON.parse(localStorage.getItem('hunt-theme') || '{}')); } catch { setOverrides({}); }
+  }, []);
+  const preferred = team ? team.set !== 'B' : mode === 'team' ? preview !== 'B' : true;
+  const light = overrides[scope] ? overrides[scope] === 'light' : preferred;
+  function toggleTheme() {
+    const next = { ...overrides, [scope]: light ? 'dark' : 'light' };
+    setOverrides(next);
+    // The login page's choice is not saved: picking a set there shows that set's theme again.
+    const { login, ...saved } = next;
+    localStorage.setItem('hunt-theme', JSON.stringify(saved));
+  }
+  useEffect(() => { document.documentElement.classList.toggle('theme-light', light); }, [light]);
+  // Parallax: scroll depth and pointer position feed CSS variables; layers move at different speeds.
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const root = document.documentElement.style;
+    let frame = 0;
+    const queue = fn => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fn); };
+    const onScroll = () => queue(() => root.setProperty('--scroll', String(Math.round(scrollY))));
+    const onPointer = event => queue(() => {
+      root.setProperty('--mx', (event.clientX / innerWidth * 2 - 1).toFixed(3));
+      root.setProperty('--my', (event.clientY / innerHeight * 2 - 1).toFixed(3));
+    });
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('pointermove', onPointer, { passive: true });
+    return () => { removeEventListener('scroll', onScroll); removeEventListener('pointermove', onPointer); cancelAnimationFrame(frame); };
+  }, []);
   return <>
     <header className="top"><div className="wrap masthead">
       <a className="brand" href="/"><ColorBar /><span>The Sentence Hunt</span><span className="submark">Round {data?.round ?? 1}, Scranton office</span></a>
@@ -133,6 +166,8 @@ export default function Hunt({ mode }) {
         <a aria-current={mode === 'team' ? 'page' : undefined} href="/">Team portal</a>
         {admin && <a aria-current={mode === 'leaderboard' ? 'page' : undefined} href="/leaderboard">Leaderboard</a>}
         <a aria-current={mode === 'admin' ? 'page' : undefined} href="/admin">Coordinator</a>
+        <button className="quiet theme-toggle" type="button" aria-label={light ? 'Switch to the dark theme' : 'Switch to the light theme'}
+          onClick={toggleTheme}><span aria-hidden="true">{light ? '☾' : '☀'}</span> {light ? 'Dark' : 'Light'}</button>
         {(team || admin) && <button className="quiet" type="button" disabled={busy} onClick={() => send('logout')}>Sign out</button>}
       </nav>
     </div></header>
@@ -148,7 +183,7 @@ export default function Hunt({ mode }) {
         : mode === 'team' && team ? <Team data={data} now={now} busy={busy} send={send} message={message} />
         : mode === 'team' && admin ? <p className="notice">You’re signed in as the coordinator. Open the <a href="/admin">console</a> or the <a href="/leaderboard">leaderboard</a>, or sign out to clock in at a desk.</p>
         : mode !== 'team' && team ? <p className="notice">The leaderboard and console are for the coordinator. Sign out of your desk first.</p>
-        : <Login mode={mode} desks={data.desks} round={data.round} busy={busy} send={send} />)}
+        : <Login mode={mode} desks={data.desks} round={data.round} busy={busy} send={send} onSet={setPreview} onPick={() => setOverrides(({ login, ...rest }) => rest)} />)}
     </main>
     <footer className="footer"><div className="wrap">
       <dl className="credits">
@@ -161,9 +196,12 @@ export default function Hunt({ mode }) {
   </>;
 }
 
-function Login({ mode, desks = [], round = 1, busy, send }) {
+function Login({ mode, desks = [], round = 1, busy, send, onSet, onPick }) {
   const [desk, setDesk] = useState('');
+  const [set, setSet] = useState('');
   const chosen = desks.find(item => item.id === desk);
+  const needsSet = !chosen?.hasSet;
+  const pick = value => { setSet(value); onSet(value); onPick?.(); };
   const free = desks.filter(item => !item.claimed).length;
   return <div className="cold-open">
     <span className="streaks" aria-hidden="true"><i /><i /><i /></span>
@@ -178,23 +216,28 @@ function Login({ mode, desks = [], round = 1, busy, send }) {
           <div><dt>Minutes</dt><dd>90</dd></div>
           <div><dt>Desks open</dt><dd>{free}/{desks.length || 16}</dd></div>
         </dl>
-        <Poster variant="floor" image="/posters/rooftop/rooftop-remix.jpg" number={num(round)} caption="Previously on The Sentence Hunt: nothing. This is the first episode." />
       </section>
       {mode === 'team' ? <section className="panel signin">
         <h2>Clock in</h2>
-        <p>Pick your character’s desk and name your team. No password. One laptop per desk.</p>
+        <p>Pick your character’s desk, name your team and choose the question set the coordinator gave you. No password. One laptop per desk.</p>
         <form onSubmit={event => {
           event.preventDefault();
-          send('login', { account: desk, teamName: new FormData(event.currentTarget).get('teamName') ?? '' });
+          send('login', { account: desk, teamName: new FormData(event.currentTarget).get('teamName') ?? '', set: needsSet ? set : undefined });
         }}>
           <label>Character<select name="account" value={desk} onChange={event => setDesk(event.target.value)} required>
             <option value="" disabled>Choose a desk</option>
             {desks.map(item => <option key={item.id} value={item.id} disabled={item.claimed}>
               {item.name}{item.claimed ? ' (taken)' : item.registered ? ' (rejoin)' : ''}</option>)}
           </select></label>
+          {needsSet && <fieldset className="set-picker"><legend>Question set</legend>
+            {[['A', 'Set 1', 'Light paper'], ['B', 'Set 2', 'Dark paper']].map(([value, label, look]) =>
+              <label key={value} className={set === value ? 'picked' : ''}><input type="radio" name="set" value={value} required
+                checked={set === value} onChange={() => pick(value)} /><strong>{label}</strong><small>{look}</small></label>)}
+            <small className="muted">The coordinator or desk manager tells you which set to pick. It can’t be changed after you clock in.</small>
+          </fieldset>}
           {chosen?.registered ? <p className="muted">This desk already has a team. Clocking in rejoins it; your clock keeps its original start.</p>
             : <label>Your team name<input name="teamName" autoComplete="off" required minLength={2} maxLength={40} placeholder="Paper Tigers" /></label>}
-          <button disabled={busy || !desk} className="primary">{busy ? 'Checking…' : 'Clock in'}</button>
+          <button disabled={busy || !desk || (needsSet && !set)} className="primary">{busy ? 'Checking…' : 'Clock in'}</button>
         </form>
         <p className="muted small">Running the event? <a href="/admin">Coordinator sign-in</a></p>
       </section> : <section className="panel signin">
@@ -291,7 +334,7 @@ function Team({ data, now, busy, send, message }) {
             <p>You answered {team.answered} of 13 challenges. Thanks for playing Round {data.round}.</p></div>
           : <>
             {team.cluesDoneAt && <p className="notice"><strong>Clock stopped at {clockTime}.</strong> All 13 words collected. Put the sentence in order to finish the round.</p>}
-            <Challenge key={team.stage} data={data} now={now} busy={busy} send={send} />
+            <div className="stage-body" key={team.stage}><Challenge data={data} now={now} busy={busy} send={send} /></div>
             {message && <p className={`feedback ${message.error ? 'error' : 'ok'}`} role="status">{message.text}</p>}
           </>}
       </section>
@@ -333,7 +376,7 @@ function Entry({ label, type, secret = false, disabled, submit, children }) {
   </form>;
 }
 
-function HeartClues({ clues, team, now, busy, send, total = 2 }) {
+function HeartClues({ clues, team, now, busy, send, total }) {
   const waiting = Math.max(0, Math.ceil((team.clueAt - now) / 1000));
   const label = team.hearts > 0 ? 'Spend 1 heart for a clue' : `Ask for a clue (opens in ${team.nextWait / 1000} s)`;
   return <>
@@ -355,7 +398,7 @@ function Chart({ chart }) {
 function Challenge({ data, now, busy, send }) {
   const { team, question } = data;
   const clues = question?.clues ?? data.puzzleClues;
-  const heartClues = clues && <HeartClues clues={clues} team={team} now={now} busy={busy} send={send} />;
+  const heartClues = clues && <HeartClues clues={clues} team={team} now={now} busy={busy} send={send} total={data.clueTotal} />;
   if (team.stage === 1) return <>
     <p>Slide the tiles to rebuild the Office cast picture. The small number on each tile shows where it belongs, from 1 at the top left to 8, with the empty space at the bottom right.</p>
     <div className="puzzle"><div className="vault" aria-label="Sliding picture puzzle">{team.board.map((tile, i) => <button
@@ -385,7 +428,10 @@ function Challenge({ data, now, busy, send }) {
     return <>
       <h3>Find the key</h3>
       <Landscape className="gate-art" />
-      <p className="prompt">The key is located at the department entrance, in the form of a QR. Find it and type the key here. It opens case files 08 to 12.</p>
+      {data.key ? <>
+        <p className="prompt">Go to {data.key.place}. A QR there gives you a number. Add its digits, count that many words into the passage below (starting from 1), and type that word as the key. It opens case files 08 to 12.</p>
+        <blockquote className="passage">{data.key.passage}</blockquote>
+      </> : <p className="prompt">Your question set isn’t chosen yet, so the key’s location is hidden. Ask the coordinator.</p>}
       {heartClues}
       {seconds > 0 && <p className="notice error">Locked: {seconds} s left</p>}
       <Entry label="The key" disabled={busy || seconds > 0} submit={value => send('wifi', value)}>Unlock case files 08 to 12</Entry>
@@ -394,7 +440,7 @@ function Challenge({ data, now, busy, send }) {
   if (!question && team.stage >= 2 && team.stage <= 12) {
     const other = [1, 7].find(n => team.unlocked.includes(n));
     return <div className="empty">
-      <p><strong>Your question set isn’t chosen yet.</strong> The coordinator picks Set 1 or Set 2 for your team. This case file opens as soon as they do.</p>
+      <p><strong>Your question set isn’t chosen yet.</strong> Ask the coordinator to set Set 1 or Set 2 for your desk. This case file opens as soon as they do.</p>
       {other && <button className="primary" disabled={busy} onClick={() => send('open', other)}>Play challenge {num(other)} while you wait</button>}
     </div>;
   }
@@ -410,15 +456,17 @@ const nodeAt = { A: [40, 50], B: [40, 115], C: [40, 180], D: [40, 245], G1: [170
   G4: [320, 105], G5: [320, 190], G6: [470, 110], G7: [470, 215], G8: [610, 160] };
 const bulbOf = [5, 6, 7];
 
-function CircuitDiagram({ gates, lit }) {
-  return <svg className="circuit-diagram" viewBox="0 0 700 290" role="img"
+function CircuitDiagram({ gates, lit, signals }) {
+  // After a test, current flows along the wires: a wire carrying 1 on the first test row glows.
+  const high = source => signals && (source.startsWith('G') ? signals[Number(source.slice(1)) - 1] : circuitInputs['ABCD'.indexOf(source)]) === 1;
+  return <svg className={`circuit-diagram ${signals ? 'tested' : ''}`} viewBox="0 0 700 290" role="img"
     aria-label={`Circuit diagram. Bulbs: ${lit ? lit.map(on => on ? 'lit' : 'dark').join(', ') : 'not tested yet'}.`}>
     {wiring.map(([left, right], i) => [left, right].map(source => {
       const [x1, y1] = nodeAt[source];
       const [x2, y2] = nodeAt[`G${i + 1}`];
       const sx = source.startsWith('G') ? x1 + 38 : x1 + 14;
       const mid = (sx + x2 - 38) / 2;
-      return <polyline key={`${source}-${i}`} className="wire" points={`${sx},${y1} ${mid},${y1} ${mid},${y2 + (source === left ? -8 : 8)} ${x2 - 38},${y2 + (source === left ? -8 : 8)}`} />;
+      return <polyline key={`${source}-${i}`} className={`wire ${high(source) ? 'hot' : ''}`} points={`${sx},${y1} ${mid},${y1} ${mid},${y2 + (source === left ? -8 : 8)} ${x2 - 38},${y2 + (source === left ? -8 : 8)}`} />;
     }))}
     {[...'ABCD'].map(wire => <g key={wire}><rect className="pin" x={nodeAt[wire][0] - 14} y={nodeAt[wire][1] - 14} width="28" height="28" />
       <text x={nodeAt[wire][0]} y={nodeAt[wire][1] + 5} textAnchor="middle">{wire}</text></g>)}
@@ -426,7 +474,7 @@ function CircuitDiagram({ gates, lit }) {
       const [x, y] = nodeAt[`G${i + 1}`];
       const bulb = bulbOf.indexOf(i);
       return <g key={i}>
-        <rect className={`gate-box ${gates[i] ? 'set' : ''}`} x={x - 38} y={y - 22} width="76" height="44" />
+        <rect key={gates[i] || 'empty'} className={`gate-box ${gates[i] ? 'set' : ''}`} x={x - 38} y={y - 22} width="76" height="44" />
         <text x={x} y={y - 4} textAnchor="middle" className="gate-id">G{i + 1}</text>
         <text x={x} y={y + 14} textAnchor="middle" className="gate-name">{gates[i] || '?'}</text>
         {bulb >= 0 && <g className={`bulb ${lit?.[bulb] ? 'on' : ''}`}>
@@ -441,17 +489,27 @@ function CircuitDiagram({ gates, lit }) {
 function Circuit({ rows, team, now, busy, send }) {
   const [gates, setGates] = useState(Array(8).fill(''));
   const [lit, setLit] = useState(null);
+  const [signals, setSignals] = useState(null);
+  const [hint, setHint] = useState('');
   const seconds = Math.max(0, Math.ceil((team.until - now) / 1000));
   function place(i, value) {
-    if (!busy && gateOptions[i].includes(value)) setGates(previous => previous.map((gate, index) => i === index ? value : gate));
+    if (busy) return;
+    // A gate that does not fit the slot used to be dropped silently; now the team is told which gates fit.
+    if (!gateOptions[i].includes(value)) return setHint(`G${i + 1} only takes ${gateOptions[i].join(', ')}.`);
+    setHint('');
+    setLit(null);
+    setSignals(null);
+    setGates(previous => previous.map((gate, index) => i === index ? value : gate));
   }
   async function test() {
-    setLit(bulbOf.map(i => evaluateCircuit(gates, circuitInputs)[i] === 1));
+    const main = evaluateCircuit(gates, circuitInputs);
+    setSignals(main);
+    setLit(bulbOf.map(i => main[i] === 1));
     await send('circuit', gates);
   }
   return <>
-    <p>Choose a gate for each of G1 to G8 so the three bulbs match every test row below. Testing only shows the bulbs for the first row, and a failed test locks the board for a while, so think before you test.</p>
-    <CircuitDiagram gates={gates} lit={lit} />
+    <p>Choose a gate for each of G1 to G8 so the three bulbs match every test row below. Testing only shows the bulbs for the first row, and a failed test locks the board for a while, so think before you test. Each clue gives the answer for one gate.</p>
+    <CircuitDiagram gates={gates} lit={lit} signals={signals} />
     <div className="word-bank">{['AND', 'XOR', 'NAND', 'OR', 'NOR'].map(gate =>
       <span className="word" key={gate} draggable={!busy} onDragStart={event => event.dataTransfer.setData('text/plain', gate)}>{gate}</span>)}</div>
     <div className="circuit">{[[0, 1, 2], [3, 4], [5, 6, 7]].map((group, stage) =>
@@ -466,6 +524,7 @@ function Circuit({ rows, team, now, busy, send }) {
       <tbody>{rows.map(({ input, bulbs }) => <tr key={input.join('')}><th>{input.join(' ')}</th>
         {bulbs.map((bit, i) => <td key={i} aria-label={bit ? 'lit' : 'dark'}>{bit ? '● lit' : '○ dark'}</td>)}</tr>)}</tbody></table>
     </div></details>
+    {hint && <p className="notice error" role="status">{hint}</p>}
     {seconds > 0 && <p className="notice error">Board locked: {seconds} s left</p>}
     <button className="primary" disabled={busy || seconds > 0 || gates.some(gate => !gate)} onClick={test}>Test circuit</button>
   </>;
@@ -523,6 +582,7 @@ function Admin({ data, now, busy, send }) {
       <div className="team-meta">{tag(`${data.leaderboard.length} of ${data.teams.length} desks clocked in`, 'gold')}<a href="/leaderboard">Open the leaderboard</a></div>
     </div>
     <Standings data={data} now={now} expanded />
+    {data.demo && <DemoPlay demo={data.demo} />}
     <section className="panel"><h2>Desk monitor</h2><div className="scroll">
       <table><thead><tr><th>Desk / set</th><th>Progress / clock</th><th>Hearts / wrong</th><th>Tab switches</th><th>Coordinator action</th></tr></thead>
         <tbody>{data.teams.map(t => {
@@ -551,7 +611,7 @@ function Admin({ data, now, busy, send }) {
   </>;
 }
 
-// The coordinator chooses each team's sheet once it clocks in. It locks after the team answers a sheet question.
+// Teams choose their set at clock-in. The coordinator can correct it until the team answers a sheet question.
 function SheetPicker({ team, busy, send }) {
   const locked = team.done.some(n => n >= 2 && n <= 12 && n !== 7);
   return <label className="sheet">Question set
@@ -574,4 +634,41 @@ function DeskAction({ team, busy, send }) {
   return <span className="confirm">
     {running && <button className="quiet" disabled={busy} onClick={() => setConfirm('cancel')}>Cancel team</button>}
     <button className="quiet" disabled={busy} onClick={() => setConfirm('delete')}>Delete team data</button></span>;
+}
+
+// Coordinator-only reference: step through either set with every clue and answer shown.
+function DemoPlay({ demo }) {
+  const [set, setSet] = useState('A');
+  const [index, setIndex] = useState(0);
+  const steps = demo[set];
+  const step = steps[index];
+  return <section className="panel demo">
+    <h2>Demo play, for reference</h2>
+    <p className="muted">Every clue and answer is open here. Teams never see this page.</p>
+    <div className="demo__bar">
+      <div className="demo__sets" role="group" aria-label="Question set">{['A', 'B'].map(value =>
+        <button key={value} type="button" aria-pressed={set === value} className={set === value ? 'primary' : 'quiet'}
+          onClick={() => setSet(value)}>{value === 'A' ? 'Set 1' : 'Set 2'}</button>)}</div>
+      <ol className="stage-map demo__map">{steps.map((item, i) => <li key={item.stage} className={i === index ? 'current' : 'open'}>
+        <button type="button" onClick={() => setIndex(i)}><span className="sr-only">{item.title}</span>{item.stage === 14 ? '✓' : num(item.stage)}</button></li>)}</ol>
+    </div>
+    <article className="demo__step stage-body" key={`${set}-${index}`}>
+      <p className="case-no">{step.stage === 14 ? 'Endgame' : `/${num(step.stage)}`} {step.category && tag(step.category, 'gold')} {step.level && tag(step.level === 'easy' ? 'Warm-up' : 'Tougher one')}</p>
+      <h3>{step.title}</h3>
+      <p className="prompt">{step.task}</p>
+      {step.chart && <Chart chart={step.chart} />}
+      {step.passage && <blockquote className="passage">{step.passage}</blockquote>}
+      {step.options && <ol className="numbered-options">{step.options.map(option => <li key={option.key}><strong>{option.key}</strong> <span>{option.text}</span> <b className="option-number">{option.number}</b></li>)}</ol>}
+      {step.rows && <div className="scroll"><table><thead><tr><th>A B C D</th><th>Bulb G6</th><th>Bulb G7</th><th>Bulb G8</th></tr></thead>
+        <tbody>{step.rows.map(({ input, bulbs }) => <tr key={input.join('')}><th>{input.join(' ')}</th>
+          {bulbs.map((bit, i) => <td key={i}>{bit ? '● lit' : '○ dark'}</td>)}</tr>)}</tbody></table></div>}
+      {step.clues.map((clue, i) => <p className="notice" key={clue}><strong>Clue {i + 1}:</strong> {clue}</p>)}
+      <p className="demo__answer"><strong>Answer:</strong> {step.answer}{step.word && <> <span className="word">{step.word}</span></>}</p>
+    </article>
+    <div className="controls">
+      <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>Previous</button>
+      <span>{index + 1} of {steps.length}</span>
+      <button type="button" className="primary" disabled={index === steps.length - 1} onClick={() => setIndex(index + 1)}>Next</button>
+    </div>
+  </section>;
 }

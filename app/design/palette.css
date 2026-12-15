@@ -17,7 +17,8 @@
   /* NeoPOP dark stage: the poster colours on a black canvas (see DESIGN.md) */
   --canvas: #141513;     /* Pop Black: page background */
   --card: #1F201D;       /* Card block */
-  --card-2: #292A26;     /* Raised surface: notices, table heads, rules */
+  --card-2: #292A26;     /* Raised surface: notices, inputs, table heads, rules */
+  --card-3: #34352F;     /* Top surface: pop-ups and pieces sitting on raised blocks */
   --edge: #3D3E3A;       /* Block edges */
   --fog: #ABA89C;        /* Muted text on dark */
   --pop-shadow: #000000; /* Hard, unblurred block shadow */
@@ -28,6 +29,8 @@
   --raw-ink: var(--ink);
   --raw-slate: var(--slate);
   --on-fill: var(--paper);
+  --on-canvas: var(--paper); /* Headline text straight on the page background */
+  --light-card: #FBF9F2;     /* Set 1 light theme: card block on the paper canvas */
 
   /* Structure */
   --rule: 2px solid var(--ink);
@@ -57,8 +60,11 @@
   --red: var(--coral);
 }
 
-/* Dark-first: the app body swaps the light roles. Paper becomes the card, ink becomes the light text and lines. */
+/* Dark-first: the app body swaps the light roles. Paper becomes the card, ink becomes the light text and lines.
+   Elevation gets lighter as it rises (closer to the light): canvas < card < raised < overlay. */
 body {
+  --raised: var(--card-2);
+  --overlay: var(--card-3);
   --paper: var(--card);
   --newsprint: var(--card-2);
   --ink: var(--raw-paper);
@@ -81,4 +87,23 @@ body {
   --rule: 2px solid var(--raw-ink);
   --hairline: 1px solid var(--raw-ink);
   --shadow-hard: 4px 4px 0 var(--raw-ink);
+}
+
+/* Question Set 1 plays on the light paper theme: the original poster roles on an archival-paper canvas.
+   The <html> element gets .theme-light; Set 2 keeps the dark stage above. */
+.theme-light {
+  color-scheme: light;
+  --canvas: var(--raw-paper);
+  --card: var(--light-card);
+  --card-2: var(--raw-newsprint);
+  --edge: var(--raw-ink);
+  --fog: var(--raw-slate);
+  --pop-shadow: var(--raw-ink);
+  --on-canvas: var(--raw-ink);
+}
+.theme-light body {
+  --ink: var(--raw-ink);
+  --raised: var(--light-card);
+  --overlay: var(--light-card);
+  --shadow-hard: 4px 4px 0 var(--pop-shadow);
 }
