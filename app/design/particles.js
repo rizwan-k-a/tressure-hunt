@@ -16,7 +16,7 @@ export function ParticleText({ text, className = '' }) {
     let alive = true;
 
     function build() {
-      const ratio = devicePixelRatio || 1;
+      const ratio = Math.min(devicePixelRatio || 1, 2);
       const width = el.clientWidth;
       const height = el.clientHeight;
       el.width = Math.round(width * ratio);

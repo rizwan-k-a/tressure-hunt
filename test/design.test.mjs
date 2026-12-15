@@ -108,7 +108,8 @@ test('poster folders exist for every stage', () => {
 
 test('backdrop layers sit behind the page and stop for reduced motion', () => {
   const css = read('app/style.css');
-  assert.match(css, /\.chroma-waves \{[^}]*z-index: -2/);
+  assert.match(css, /\.chroma-waves \{[^}]*z-index: -3/);
+  assert.match(css, /\.cursor-wave \{[^}]*z-index: -2[^}]*pointer-events: none/);
   assert.match(css, /\.pixel-field \{[^}]*z-index: -1/);
   assert.match(css, /\.px-float, \.px-sway \{ animation: none; \}/);
 });

@@ -47,11 +47,14 @@ No ALL-CAPS labels, no arrows on buttons, ligatures off in display type.
 ## 2b. Backdrop and game layout
 
 - **Chroma waves** (`app/design/waves.js`): a small WebGL shader, half resolution, about 30 fps, with grain. Colours `--wave-1` to `--wave-4`: violet-black to lavender by night, lilac to white by day. It redraws when the theme changes and stops for reduced motion.
+- **Cursor wave** (`app/design/cursorwave.js`): a grid of tiny coloured dots, squares, diamonds and triangles that swell into a ripple around the pointer. It draws only while the pointer moves, then settles into one static frame.
 - **Pixel field** (`app/design/pixels.js`): sprites drawn from character maps, one rect per pixel, `shape-rendering: crispEdges`. Flowers stand on a grass line along the bottom and sway in 4 steps; props bob in steps.
 - **Glass panels**: `--panel-glass` (86% white by day, 84% night) with a 12px blur so the waves show through without hurting reading.
 - **Game layout**: full width (up to 104rem). A HUD strip on top holds the team name, files, time and hearts beside the challenge track and progress bar. Below, three columns: word locker and withdraw on the left, the case file in the middle, house rules on the right (two columns under 1180px, one under 730px). Inside the case file, the task sits beside the answer box and clues (`.play-split`).
 - **Sand chart** (`app/design/sand.js`): each bar is a glass tube that fills with pixel grains of sand poured from above; the value is printed over each tube. Used for the chart question in each set.
 - **Picture puzzle**: drag any piece onto any square to swap them (mouse or touch), or tap two squares; a lifted ghost follows the pointer.
+
+**Performance rules.** Waves run at 24 fps (15 fps on 4-core machines or narrow screens) at half resolution and stop when the tab is hidden. The cursor wave, particle title and sand chart only animate while something moves, cap device pixel ratio (1.5 / 2 / 2) and stop otherwise. The backdrop components are memoised so the one-second clock never re-renders them. Panel blur is 8px. Reduced motion turns every loop off.
 
 ## 3. Shape and depth
 

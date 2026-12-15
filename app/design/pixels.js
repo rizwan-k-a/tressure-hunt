@@ -1,3 +1,4 @@
+import { memo } from 'react';
 // Pixel-art backdrop: flowers growing along the bottom, Office desk props (paper clips, staplers, mugs,
 // sticky notes, pencils) drifting around the edges. One cell = one pixel; colours come from palette.css.
 const ink = {
@@ -141,7 +142,8 @@ const props = [
   ['pencil', 640, 40, 5, 1.5], ['heart', 1050, 60, 5, .1], ['clip', 330, 70, 4, 2.2], ['mug', 1210, 120, 5, 1.8]
 ];
 
-export function PixelField() {
+// Memoised: the page re-renders every second for the clock; the field never needs to.
+export const PixelField = memo(function PixelField() {
   return <div className="pixel-field" aria-hidden="true">
     <svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" shapeRendering="crispEdges" focusable="false">
       <g className="pixel-field__props">{props.map(([name, x, y, size, delay], i) =>
@@ -151,4 +153,4 @@ export function PixelField() {
         <Sprite key={i} name={name} x={x} y={988 - sprites[name].length * 6} delay={delay} className="px-sway" />)}</g>
     </svg>
   </div>;
-}
+});

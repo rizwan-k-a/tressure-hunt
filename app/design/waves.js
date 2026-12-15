@@ -1,7 +1,7 @@
 'use client';
 // Chroma waves: flowing, grainy colour bands behind every page. A small WebGL shader, no dependencies.
 // The four colours come from palette.css (--wave-1 to --wave-4), so the waves change with Light/Dark.
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 
 const vertex = 'attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }';
 const fragment = `
@@ -27,7 +27,7 @@ const rgb = value => {
   return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
 };
 
-export function ChromaWaves() {
+export const ChromaWaves = memo(function ChromaWaves() {
   const canvas = useRef(null);
   useEffect(() => {
     const el = canvas.current;
@@ -61,9 +61,11 @@ export function ChromaWaves() {
     }
     let frame = 0;
     let last = 0;
+    // Slower on small or modest machines: the waves move slowly, so 15 fps still looks smooth.
+    const interval = 1000 / ((navigator.hardwareConcurrency || 4) <= 4 || innerWidth < 760 ? 15 : 24);
     const began = performance.now();
     function draw(now) {
-      if (now - last > 33) { // about 30 frames a second
+      if (now - last >= interval) {
         last = now;
         gl.uniform1f(u('t'), (now - began) / 1000);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -77,9 +79,9 @@ export function ChromaWaves() {
     addEventListener('resize', onResize);
     const theme = new MutationObserver(() => { colours(); if (still) { last = 0; requestAnimationFrame(draw); } });
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    const pause = () => { cancelAnimationFrame(frame); if (!document.hidden && !still) frame = requestAnimationFrame(draw); };
+    const pause = () => { cancelAnimationFrame(frame); frame = 0; if (!document.hidden && !still) frame = requestAnimationFrame(draw); };
     document.addEventListener('visibilitychange', pause);
     return () => { cancelAnimationFrame(frame); removeEventListener('resize', onResize); theme.disconnect(); document.removeEventListener('visibilitychange', pause); };
   }, []);
   return <canvas ref={canvas} className="chroma-waves" aria-hidden="true" />;
-}
+});

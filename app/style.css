@@ -101,8 +101,9 @@ nav .theme-toggle:hover:enabled { background: var(--fill-hover); }
 .cold-open .signin .primary { width: 100%; padding: .85rem; font-size: 1.02rem; }
 
 /* Backdrop: chroma waves, then pixel props, then the glass panels. */
-.chroma-waves { position: fixed; inset: 0; z-index: -2; width: 100vw; height: 100vh; display: block; image-rendering: auto; }
-.pixel-field { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.chroma-waves { position: fixed; inset: 0; z-index: -3; width: 100vw; height: 100vh; display: block; contain: strict; }
+.cursor-wave { position: fixed; inset: 0; z-index: -2; width: 100vw; height: 100vh; display: block; pointer-events: none; contain: strict; }
+.pixel-field { position: fixed; inset: 0; z-index: -1; pointer-events: none; contain: strict; }
 .pixel-field svg { display: block; width: 100%; height: 100%; }
 .pixel-field__ground { fill: var(--px-leaf); }
 .px-sprite { transform-box: fill-box; }
@@ -113,7 +114,7 @@ nav .theme-toggle:hover:enabled { background: var(--fill-hover); }
 :root:not(.theme-light) .pixel-field { opacity: .8; }
 
 /* Panels */
-.panel { background: var(--panel-glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: var(--hairline); border-radius: var(--r-card); padding: clamp(.9rem, 1.6vw, 1.3rem); box-shadow: var(--shadow-soft); min-width: 0; }
+.panel { background: var(--panel-glass); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: var(--hairline); border-radius: var(--r-card); padding: clamp(.9rem, 1.6vw, 1.3rem); box-shadow: var(--shadow-soft); min-width: 0; }
 .signin h2 { font-size: clamp(2.2rem, 4vw, 3rem); }
 .signin p, .muted { color: var(--muted); }
 .signin form, .answer { display: grid; gap: .75rem; }

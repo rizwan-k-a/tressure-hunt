@@ -18,7 +18,7 @@ export function SandChart({ bars, caption, unit }) {
     let start = 0;
 
     function build() {
-      const ratio = devicePixelRatio || 1;
+      const ratio = Math.min(devicePixelRatio || 1, 2);
       const width = el.clientWidth;
       const height = el.clientHeight;
       el.width = Math.round(width * ratio);
@@ -104,7 +104,7 @@ export function SandChart({ bars, caption, unit }) {
     const theme = new MutationObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(draw); });
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     return () => { cancelAnimationFrame(frame); resize.disconnect(); theme.disconnect(); };
-  }, [bars]);
+  }, [JSON.stringify(bars)]); // the game state refreshes every few seconds; pour again only when the data changes
 
   return <figure className="chart sand-chart">
     <canvas ref={canvas} className="sand-chart__canvas" role="img"

@@ -7,6 +7,7 @@ import { setLabel } from '../lib/roster.mjs';
 import { SandChart } from './design/sand';
 import { PixelField } from './design/pixels';
 import { ChromaWaves } from './design/waves';
+import { CursorWave } from './design/cursorwave';
 import { ParticleText } from './design/particles';
 
 const stages = ['Picture puzzle', 'Case File 02', 'Case File 03', 'Case File 04', 'Case File 05', 'Case File 06',
@@ -195,6 +196,7 @@ export default function Hunt({ mode }) {
       </nav>
     </div></header>
     <ChromaWaves />
+    <CursorWave />
     <PixelField />
     <main className="wrap">
       {networkError && <p className="notice error" role="alert">{networkError}</p>}
