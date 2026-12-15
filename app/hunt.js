@@ -16,16 +16,23 @@ const stages = ['Picture puzzle', 'Case File 02', 'Case File 03', 'Case File 04'
 const num = n => String(n).padStart(2, '0');
 const time = ms => `${Math.floor(ms / 60000)}m ${Math.floor(ms / 1000) % 60}s`;
 const rules = [
-  'You have 90 minutes. Your clock starts when you clock in and stops when all 13 challenges are done.',
-  'You start with 3 hearts. A heart opens a clue straight away. Case files have 2 clues; the main games have more (picture puzzle 3, the key 3, the circuit 8).',
-  'Out of hearts? You can still ask for a clue. The next 3 clues open after 1 min each, then every clue after that takes 2 min.',
-  'Every case file has a passage. Your answer gives a number (add its digits, or use the number on the right option); type that word of the passage.',
-  'A wrong answer or a failed circuit test locks you out for 30 s, rising to 2 min. No skipping.',
-  'Challenges 1 to 7 are open in any order. Tap a number above to switch.',
-  'Challenge 7: go to the place it names and scan the QR. Add the digits of its number and type that word of the challenge 7 passage. The key opens challenges 8 to 12, in any order.',
-  'Finish all 12 to open challenge 13, the logic-gate circuit. Light every bulb to open the final sentence.',
-  'Challenges 1, 7 and 13 reveal the words for positions 1, 7 and 13. The rest only show as answered; all 13 words appear together for the final sentence.'
+  'You have 90 minutes from the moment you clock in. The clock stops when the circuit lights up.',
+  'Order of play: the picture puzzle (01), then case files 02 to 06 in any order, then the key (07), then 08 to 12 in any order, then the circuit (13).',
+  'Your 3 hearts buy help instantly. In the picture puzzle each heart slides two pieces home (1 and 2, then 3 and 4, then 5 and 6). Every other challenge has two clues, except the circuit: eight, one for each gate.',
+  'No hearts left? Help still comes: the next three after a 1-minute wait each, later ones after 2 minutes.',
+  'Case files hide their answer in a passage. Your answer becomes a number (its digit sum, or the number beside the option); type that word of the passage.',
+  'A wrong answer or a failed circuit test locks you out for 30 seconds, growing to 2 minutes.',
+  'Only words 1, 7 and 13 show during play. The other ten appear together for the final sentence.'
 ];
+// The one-line hint under the challenge map: what opens next.
+const allDone = (team, list) => list.every(n => team.done.includes(n));
+function nextStep(team) {
+  if (!team.done.includes(1)) return 'Solve the picture puzzle to open case files 02 to 06.';
+  if (!allDone(team, [2, 3, 4, 5, 6])) return 'Case files 02 to 06, any order. Finish all five to open the key.';
+  if (!team.done.includes(7)) return 'Find the key to open case files 08 to 12.';
+  if (!allDone(team, [8, 9, 10, 11, 12])) return 'Case files 08 to 12, any order. Finish all five to open the circuit.';
+  return 'One to go: the final circuit.';
+}
 const clockOf = (team, now) => Math.min(team.stoppedAt ?? now, team.deadline) - team.startedAt;
 const timecode = ms => [3600000, 60000, 1000].map((unit, i) => String(Math.floor(Math.max(0, ms) / unit) % (i ? 60 : 100)).padStart(2, '0')).join(':');
 const tag = (text, tone = '') => <span className={`tag ${tone}`}>{text}</span>;
@@ -58,6 +65,8 @@ export default function Hunt({ mode }) {
   const offset = useRef(0);
   const team = data?.team;
   const visibility = useRef(null);
+  const ticking = useRef(false);
+  ticking.current = Boolean(team || data?.teams);
 
   function apply(next) {
     offset.current = next.now - Date.now();
@@ -86,7 +95,8 @@ export default function Hunt({ mode }) {
   useEffect(() => {
     refresh(true);
     const poll = setInterval(refresh, 3000);
-    const clock = setInterval(() => setNow(Date.now() + offset.current), 250);
+    // The clock re-renders the page, so it ticks only where a clock is on screen (a team desk or the console).
+    const clock = setInterval(() => { if (ticking.current) setNow(Date.now() + offset.current); }, 500);
     return () => { clearInterval(poll); clearInterval(clock); ++request.current; };
   }, []);
 
@@ -177,13 +187,13 @@ export default function Hunt({ mode }) {
     const clues = team.clues ?? 0;
     seen.current = { id: team.id, hearts: team.hearts, clues, stage: team.stage, done: team.done.length };
     if (!before || before.id !== team.id) return;
-    if (team.hearts < before.hearts) toast('♥', 'Heart spent', `${clues ? `Clue ${clues} is open. ` : ''}${team.hearts ? `${team.hearts} of 3 hearts left.` : 'No hearts left: the next clues open on a timer.'}`);
-    else if (team.stage === before.stage && clues > before.clues) toast('?', `Clue ${clues} is open`, 'It’s under the case file.');
+    if (team.hearts < before.hearts) toast('♥', 'Heart spent', `${clues ? team.stage === 1 ? 'Two more pieces placed. ' : `Clue ${clues} is open. ` : ''}${team.hearts ? `${team.hearts} of 3 hearts left.` : 'No hearts left: the next clues open on a timer.'}`);
+    else if (team.stage === before.stage && clues > before.clues) toast('?', team.stage === 1 ? 'Pieces placed' : `Clue ${clues} is open`, team.stage === 1 ? 'Two more pieces slid home.' : 'It’s under the case file.');
     if (team.done.length > before.done) toast('✓', 'Case file closed', `${team.done.length} of 13 done.${team.stage !== before.stage && team.stage <= 13 ? ` Next up: /${num(team.stage)}.` : ''}`);
   }, [team?.id, team?.hearts, team?.clues, team?.stage, team?.done?.length]);
   return <>
     <header className="top"><div className="wrap masthead">
-      <a className="brand" href="/"><span>The Sentence Hunt</span><span className="submark">Round {data?.round ?? 1}, Scranton office</span></a>
+      <a className="brand" href="/"><span>The Sentence Hunt</span><span className="submark">Scranton office intranet</span></a>
       <nav aria-label="Main navigation">
         {team?.startedAt != null && <span className={`rec ${team.stoppedAt || now >= team.deadline ? 'stopped' : ''}`} role="timer" aria-label="Team clock">
           <i aria-hidden="true" />{team.stoppedAt || now >= team.deadline ? 'STOP' : 'REC'} {timecode(clockOf(team, now))}</span>}
@@ -214,9 +224,8 @@ export default function Hunt({ mode }) {
     </main>
     <footer className="footer"><div className="wrap">
       <dl className="credits">
-        <div><dt>Created by</dt><dd>Golden Ticket Division</dd><dd>Scranton Office Intranet</dd></div>
-        <div><dt>Starring</dt><dd>16 desks</dd><dd>One coordinator</dd></div>
-        <div><dt>Round {data?.round ?? 1}</dt><dd>13 case files in 90 minutes</dd><dd>3 hearts, then timed clues</dd></div>
+        <div><dt>Created by</dt><dd>Golden Ticket Division</dd></div>
+        <div><dt>Starring</dt><dd>16 desks and one coordinator</dd></div>
       </dl>
       <span className="timecode" aria-hidden="true">/{num(data?.round ?? 1)}</span>
     </div></footer>
@@ -239,10 +248,9 @@ function Login({ mode, desks = [], round = 1, busy, send, onSet, onPick }) {
   return <div className="cold-open">
     <div className="wrap entry">
       <section className="hero">
-        <p className="kicker">The Sentence Hunt, Scranton edition</p>
         <h1 className="sr-only">Round {round}.</h1>
         <ParticleText text={`Round ${round}.`} className="hero__title" />
-        <p className="lede">Thirteen case files. One hidden sentence. Ninety minutes on a clock that starts the second you clock in, and doesn’t care how your weekend was.</p>
+        <p className="lede">Crack each case file, pocket the word it hides, and rebuild one secret sentence before time runs out. The clock doesn’t care how your weekend was.</p>
         <dl className="facts">
           <div><dt>Case files</dt><dd>13</dd></div>
           <div><dt>Minutes</dt><dd>90</dd></div>
@@ -251,7 +259,7 @@ function Login({ mode, desks = [], round = 1, busy, send, onSet, onPick }) {
       </section>
       {mode === 'team' ? <section className="panel signin">
         <h2>Clock in</h2>
-        <p>Pick your character’s desk, name your team and choose the question set the coordinator gave you. No password. One laptop per desk.</p>
+        <p>One laptop per desk. No password needed.</p>
         <form onSubmit={event => {
           event.preventDefault();
           send('login', { account: desk, teamName: new FormData(event.currentTarget).get('teamName') ?? '', set: needsSet ? set : undefined });
@@ -347,9 +355,7 @@ function Team({ data, now, busy, send, message }) {
         <div className="progress">
           <div className="progress__bar" role="progressbar" aria-label="Challenges done" aria-valuemin={0} aria-valuemax={13} aria-valuenow={completed}>
             <i style={{ width: `${(completed / 13) * 100}%` }} /></div>
-          <p><strong>{completed} of 13 done.</strong> {team.finishedAt || ended ? '' : completed >= 12 && !team.done.includes(13) ? 'One to go: the final circuit.'
-            : team.cluesDoneAt ? 'Last step: put the sentence in order.'
-            : `Tap an underlined number to switch challenge.${team.done.includes(7) ? '' : ' Challenge 07 opens 08 to 12.'}`}</p>
+          <p>{team.finishedAt || ended || team.cluesDoneAt ? '' : nextStep(team)}</p>
         </div>
       </div>
     </header>
@@ -360,7 +366,7 @@ function Team({ data, now, busy, send, message }) {
             : <dl className="anchors">{[1, 7, 13].map(position => <div key={position}>
               <dt>Position {position} word</dt>
               <dd>{team.positions[position] ? <span className="word">{team.positions[position]}</span> : <span className="muted">Not yet</span>}</dd></div>)}</dl>}
-          <p className="muted">{team.answered} of 13 challenges answered. The other words appear together for the final sentence.</p>
+          <p className="muted">The other ten words stay hidden until the final sentence.</p>
         </section>
         {!team.finishedAt && !ended && <Withdraw busy={busy} send={send} />}
       </aside>
@@ -371,7 +377,7 @@ function Team({ data, now, busy, send, message }) {
           <Scene variant={sceneFor(team.finishedAt ? 14 : team.stage)} className="stage-scene" />
         </div>
         {team.finishedAt ? <div className="finish"><strong>Sentence verified. Round {data.round} is closed for your desk.</strong>
-          <img className="finish__cast" src="/posters/puzzle/office-cast.jpg" alt="" width="1200" height="1200" />
+          <img className="finish__cast" src="/posters/puzzle/office-cast.jpg" alt="" width="1200" height="1200" loading="lazy" decoding="async" />
           <p className="final-time">{clockTime}</p>
           <p>Your time, from clocking in to collecting all 13 words. The coordinator has the full leaderboard.</p></div>
           : ended ? <div className="finish"><strong>{team.status === 'timeout' ? 'Time is up. The 90 minutes are over.'
@@ -396,7 +402,7 @@ function Withdraw({ busy, send }) {
   return <section className="panel withdraw"><h2>Stop playing</h2>
     {!sure ? <><p className="muted">Withdrawing stops your clock for good. You can’t come back into Round 1.</p>
       <button className="quiet" disabled={busy} onClick={() => setSure(true)}>Withdraw from the round</button></>
-      : <><p><strong>Withdraw now?</strong> Your clock stops and the round ends for your team.</p>
+      : <><p><strong>Are you sure?</strong> This can’t be undone.</p>
         <div className="controls"><button className="danger" disabled={busy} onClick={() => send('withdraw')}>Yes, withdraw</button>
           <button disabled={busy} onClick={() => setSure(false)}>Keep playing</button></div></>}
   </section>;
@@ -416,9 +422,10 @@ function Entry({ label, type, secret = false, disabled, submit, children }) {
 
 function HeartClues({ clues, team, now, busy, send, total }) {
   const waiting = Math.max(0, Math.ceil((team.clueAt - now) / 1000));
-  const label = team.hearts > 0 ? 'Spend 1 heart for a clue' : `Ask for a clue (opens in ${team.nextWait / 1000} s)`;
+  const what = team.stage === 1 ? 'to place 2 pieces' : 'for a clue';
+  const label = team.hearts > 0 ? `Spend 1 heart ${what}` : `Ask ${what} (ready in ${team.nextWait / 1000} s)`;
   return <>
-    {clues.map((clue, i) => <p className="notice" key={clue}><strong>Clue {i + 1}:</strong> {clue}</p>)}
+    {clues.map((clue, i) => <p className="notice" key={clue}><strong>{team.stage === 1 ? `Help ${i + 1}:` : `Clue ${i + 1}:`}</strong> {clue}</p>)}
     {team.clueAt > 0 && <p className="notice" role="status">Your next clue opens in {waiting} s.</p>}
     {clues.length < total && !team.clueAt && <button className="ghost" disabled={busy} onClick={() => send('heart')}>{label}</button>}
   </>;
@@ -485,7 +492,7 @@ function Challenge({ data, now, busy, send }) {
   const clues = question?.clues ?? data.puzzleClues;
   const heartClues = clues && <HeartClues clues={clues} team={team} now={now} busy={busy} send={send} total={data.clueTotal} />;
   if (team.stage === 1) return <>
-    <p>Drag a piece onto another square and the two swap places (or tap one piece, then another). The small number on each piece shows where it belongs, from 1 at the top left to 8, with the empty square at the bottom right.</p>
+    <p>Drag a piece onto another square to swap them, or tap two squares. Rebuild the picture with the gap at the bottom right.</p>
     <div className="play-split">
       <DragPuzzle board={team.board} busy={busy} send={send} />
       <div className="play-side">
@@ -523,7 +530,7 @@ function Challenge({ data, now, busy, send }) {
           <h3>Find the key</h3>
           <Landscape className="gate-art" />
           {data.key ? <>
-            <p className="prompt">Go to {data.key.place}. A QR there gives you a number. Add its digits, count that many words into the passage below (starting from 1), and type that word as the key. It opens case files 08 to 12.</p>
+            <p className="prompt">Go to {data.key.place} and scan the QR there. Add the digits of its number, then type that word of the passage below.</p>
             <blockquote className="passage">{data.key.passage}</blockquote>
           </> : <p className="prompt">Your question set isn’t chosen yet, so the key’s location is hidden. Ask the coordinator.</p>}
         </div>
@@ -554,20 +561,20 @@ const nodeAt = { A: [40, 50], B: [40, 115], C: [40, 180], D: [40, 245], G1: [170
   G4: [320, 105], G5: [320, 190], G6: [470, 110], G7: [470, 215], G8: [610, 160] };
 const bulbOf = [5, 6, 7];
 
-function CircuitDiagram({ gates, lit, signals }) {
-  // After a test, current flows along the wires: a wire carrying 1 on the first test row glows.
-  const high = source => signals && (source.startsWith('G') ? signals[Number(source.slice(1)) - 1] : circuitInputs['ABCD'.indexOf(source)]) === 1;
-  return <svg className={`circuit-diagram ${signals ? 'tested' : ''}`} viewBox="0 0 700 290" role="img"
-    aria-label={`Circuit diagram. Bulbs: ${lit ? lit.map(on => on ? 'lit' : 'dark').join(', ') : 'not tested yet'}.`}>
+// Current flows live: every wire carrying a 1 for the chosen test row glows green as soon as its gate is set.
+function CircuitDiagram({ gates, input, signals, lit }) {
+  const value = source => source.startsWith('G') ? signals[Number(source.slice(1)) - 1] : input['ABCD'.indexOf(source)];
+  return <svg className="circuit-diagram" viewBox="0 0 700 290" role="img"
+    aria-label={`Circuit diagram for switches ${input.join(' ')}. Bulbs: ${lit.map(on => on === null ? 'unknown' : on ? 'lit' : 'dark').join(', ')}.`}>
     {wiring.map(([left, right], i) => [left, right].map(source => {
       const [x1, y1] = nodeAt[source];
       const [x2, y2] = nodeAt[`G${i + 1}`];
-      const sx = source.startsWith('G') ? x1 + 38 : x1 + 14;
+      const sx = source.startsWith('G') ? x1 + 38 : x1 + 22;
       const mid = (sx + x2 - 38) / 2;
-      return <polyline key={`${source}-${i}`} className={`wire ${high(source) ? 'hot' : ''}`} points={`${sx},${y1} ${mid},${y1} ${mid},${y2 + (source === left ? -8 : 8)} ${x2 - 38},${y2 + (source === left ? -8 : 8)}`} />;
+      return <polyline key={`${source}-${i}`} className={`wire ${value(source) === 1 ? 'hot' : ''}`} points={`${sx},${y1} ${mid},${y1} ${mid},${y2 + (source === left ? -8 : 8)} ${x2 - 38},${y2 + (source === left ? -8 : 8)}`} />;
     }))}
-    {[...'ABCD'].map(wire => <g key={wire}><rect className="pin" x={nodeAt[wire][0] - 14} y={nodeAt[wire][1] - 14} width="28" height="28" />
-      <text x={nodeAt[wire][0]} y={nodeAt[wire][1] + 5} textAnchor="middle">{wire}</text></g>)}
+    {[...'ABCD'].map((wire, i) => <g key={wire} className={`pin ${input[i] ? 'on' : ''}`}><rect x={nodeAt[wire][0] - 22} y={nodeAt[wire][1] - 14} width="44" height="28" />
+      <text x={nodeAt[wire][0]} y={nodeAt[wire][1] + 5} textAnchor="middle">{wire}={input[i]}</text></g>)}
     {wiring.map((_, i) => {
       const [x, y] = nodeAt[`G${i + 1}`];
       const bulb = bulbOf.indexOf(i);
@@ -575,8 +582,8 @@ function CircuitDiagram({ gates, lit, signals }) {
         <rect key={gates[i] || 'empty'} className={`gate-box ${gates[i] ? 'set' : ''}`} x={x - 38} y={y - 22} width="76" height="44" />
         <text x={x} y={y - 4} textAnchor="middle" className="gate-id">G{i + 1}</text>
         <text x={x} y={y + 14} textAnchor="middle" className="gate-name">{gates[i] || '?'}</text>
-        {bulb >= 0 && <g className={`bulb ${lit?.[bulb] ? 'on' : ''}`}>
-          <line className="wire" x1={x + 38} y1={y} x2={x + 52} y2={y} />
+        {bulb >= 0 && <g className={`bulb ${lit[bulb] ? 'on' : ''}`}>
+          <line className={`wire ${lit[bulb] ? 'hot' : ''}`} x1={x + 38} y1={y} x2={x + 52} y2={y} />
           <circle cx={x + 64} cy={y} r="12" /><rect x={x + 58} y={y + 11} width="12" height="7" />
         </g>}
       </g>;
@@ -586,45 +593,48 @@ function CircuitDiagram({ gates, lit, signals }) {
 
 function Circuit({ rows, team, now, busy, send }) {
   const [gates, setGates] = useState(Array(8).fill(''));
-  const [lit, setLit] = useState(null);
-  const [signals, setSignals] = useState(null);
+  const [row, setRow] = useState(0);
   const [hint, setHint] = useState('');
   const seconds = Math.max(0, Math.ceil((team.until - now) / 1000));
+  const input = rows[row]?.input ?? circuitInputs;
+  const signals = evaluateCircuit(gates, input);
+  const lit = bulbOf.map(i => signals[i] === null ? null : signals[i] === 1);
+  // A row matches once every bulb is known and equals the target for that row.
+  const matches = rows.map(({ input: switches, bulbs }) => {
+    const out = evaluateCircuit(gates, switches);
+    return bulbOf.every((gate, i) => out[gate] !== null && out[gate] === bulbs[i]);
+  });
   function place(i, value) {
     if (busy) return;
-    // A gate that does not fit the slot used to be dropped silently; now the team is told which gates fit.
     if (!gateOptions[i].includes(value)) return setHint(`G${i + 1} only takes ${gateOptions[i].join(', ')}.`);
     setHint('');
-    setLit(null);
-    setSignals(null);
     setGates(previous => previous.map((gate, index) => i === index ? value : gate));
   }
-  async function test() {
-    const main = evaluateCircuit(gates, circuitInputs);
-    setSignals(main);
-    setLit(bulbOf.map(i => main[i] === 1));
-    await send('circuit', gates);
-  }
   return <>
-    <p>Choose a gate for each of G1 to G8 so the three bulbs match every test row below. Testing only shows the bulbs for the first row, and a failed test locks the board for a while, so think before you test. Each clue gives the answer for one gate.</p>
-    <CircuitDiagram gates={gates} lit={lit} signals={signals} />
-    <div className="word-bank">{['AND', 'XOR', 'NAND', 'OR', 'NOR'].map(gate =>
-      <span className="word" key={gate} draggable={!busy} onDragStart={event => event.dataTransfer.setData('text/plain', gate)}>{gate}</span>)}</div>
-    <div className="circuit">{[[0, 1, 2], [3, 4], [5, 6, 7]].map((group, stage) =>
-      <fieldset key={stage}><legend>Layer {stage + 1}</legend>{group.map(i => <label key={i} className="gate"
-        onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); place(i, event.dataTransfer.getData('text/plain')); }}>
-        {`G${i + 1} takes ${wiring[i].join(' and ')}`}
-        <select disabled={busy} value={gates[i]} onChange={event => place(i, event.target.value)}>
-          <option value="" disabled>Choose gate</option>{gateOptions[i].map(gate => <option key={gate}>{gate}</option>)}
-        </select></label>)}</fieldset>)}</div>
-    <details open><summary>Test rows: switches A to D and the bulbs they must give</summary><div className="scroll">
-      <table><thead><tr><th>A B C D</th><th>Bulb G6</th><th>Bulb G7</th><th>Bulb G8</th></tr></thead>
-      <tbody>{rows.map(({ input, bulbs }) => <tr key={input.join('')}><th>{input.join(' ')}</th>
-        {bulbs.map((bit, i) => <td key={i} aria-label={bit ? 'lit' : 'dark'}>{bit ? '● lit' : '○ dark'}</td>)}</tr>)}</tbody></table>
-    </div></details>
-    {hint && <p className="notice error" role="status">{hint}</p>}
-    {seconds > 0 && <p className="notice error">Board locked: {seconds} s left</p>}
-    <button className="primary" disabled={busy || seconds > 0 || gates.some(gate => !gate)} onClick={test}>Test circuit</button>
+    <p>Pick a gate for G1 to G8. Green wires carry current. Tap a test row to set the switches; a tick means your gates already light the right bulbs for it. When every row has a tick, test the circuit.</p>
+    <div className="play-split">
+      <div className="play-main">
+        <CircuitDiagram gates={gates} input={input} signals={signals} lit={lit} />
+        <div className="scroll"><table className="test-rows"><caption className="sr-only">Test rows: switches and the bulbs they must give</caption>
+          <thead><tr><th>Switches A B C D</th><th>G6</th><th>G7</th><th>G8</th><th>Yours</th></tr></thead>
+          <tbody>{rows.map(({ input: switches, bulbs }, i) => <tr key={switches.join('')} className={i === row ? 'picked' : ''}>
+            <th><button type="button" className="quiet" aria-pressed={i === row} onClick={() => setRow(i)}>{switches.join(' ')}</button></th>
+            {bulbs.map((bit, j) => <td key={j}>{bit ? '● lit' : '○ dark'}</td>)}
+            <td className={matches[i] ? 'match' : ''}>{matches[i] ? '✓ match' : '–'}</td></tr>)}</tbody></table></div>
+      </div>
+      <div className="play-side">
+        <div className="circuit">{wiring.map((pair, i) => <label key={i} className="gate"
+          onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); place(i, event.dataTransfer.getData('text/plain')); }}>
+          {`G${i + 1} (${pair.join(' + ')})`}
+          <select disabled={busy} value={gates[i]} onChange={event => place(i, event.target.value)}>
+            <option value="" disabled>Choose</option>{gateOptions[i].map(gate => <option key={gate}>{gate}</option>)}
+          </select></label>)}</div>
+        {hint && <p className="notice error" role="status">{hint}</p>}
+        {seconds > 0 && <p className="notice error">Board locked: {seconds} s left</p>}
+        <p className="muted" role="status">{matches.filter(Boolean).length} of {rows.length} rows match.</p>
+        <button className="primary" disabled={busy || seconds > 0 || gates.some(gate => !gate)} onClick={() => send('circuit', gates)}>Test circuit</button>
+      </div>
+    </div>
   </>;
 }
 

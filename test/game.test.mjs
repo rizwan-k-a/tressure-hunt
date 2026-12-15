@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomInt } from 'node:crypto';
-import { createGame, play, publicGame, keyPassages, circuitTargets, bulbGates, rankings, elapsed, upgradeGame } from '../lib/game.mjs';
+import { createGame, play, publicGame, keyPassages, circuitTargets, bulbGates, rankings, elapsed, upgradeGame, demoPlay } from '../lib/game.mjs';
 import { roster } from '../lib/roster.mjs';
 import { questions, quizStages, isCorrect } from '../lib/questions.mjs';
 import { evaluateCircuit, gateOptions, slide, solved, shuffledBoard, swap } from '../lib/puzzles.mjs';
@@ -108,17 +108,28 @@ test('two-team competition: free order 1-7, Wi-Fi unlocks 8-12, then the circuit
     }
     assert.equal(run(id, 'open', team.stage, 8).status, 409, '8 to 12 stay shut until the Wi-Fi password');
     assert.equal(run(id, 'open', team.stage, 13).status, 409);
-    assert.deepEqual(publicGame(game, id, now).team.unlocked, [1, 2, 3, 4, 5, 6, 7]);
-    // Any order for 1 to 7: start at 3, then the picture, then the rest.
+    // The picture puzzle comes first; nothing else opens until it is solved.
+    assert.deepEqual(publicGame(game, id, now).team.unlocked, [1]);
+    assert.equal(run(id, 'open', team.stage, 3).status, 409, 'case files wait for the picture puzzle');
+    assert.equal(run(id, 'open', team.stage, 7).status, 409);
+    if (team.set === 'B') buyPuzzleClue(1);
+    // Drag-and-drop: swap each piece into its home square.
+    for (let i = 0; i < 8 && !team.done.includes(1); i++) {
+      if (team.board[i] !== i + 1) assert.equal(run(id, 'swap', 1, [team.board.indexOf(i + 1), i]).status, 200);
+    }
+    assert.ok(team.words.includes('Sometimes'));
+    assert.deepEqual(publicGame(game, id, now).team.unlocked, [2, 3, 4, 5, 6]);
+    assert.equal(run(id, 'open', team.stage, 1).status, 409, 'a finished challenge stays closed');
+    assert.equal(run(id, 'open', team.stage, 7).status, 409, 'the key waits for 02 to 06');
+    // 02 to 06 in any order: start at 3, then the rest.
     assert.equal(run(id, 'open', team.stage, 3).status, 200);
     answer(3);
     assert.equal(team.stage, 4, 'the next open challenge comes up after a correct answer');
-    assert.equal(run(id, 'open', 4, 1).status, 200);
-    if (team.set === 'B') buyPuzzleClue(1);
-    for (const tile of solveBoard(team.board)) assert.equal(run(id, 'slide', 1, tile).status, 200);
-    assert.ok(team.words.includes('Sometimes'));
-    assert.equal(run(id, 'open', team.stage, 1).status, 409, 'a finished challenge stays closed');
-    for (const stage of [2, 4, 5, 6]) answer(stage);
+    for (const stage of [2, 4, 5, 6]) {
+      if (team.stage !== stage) assert.equal(run(id, 'open', team.stage, stage).status, 200);
+      answer(stage);
+    }
+    assert.deepEqual(publicGame(game, id, now).team.unlocked, [7]);
     assert.equal(team.stage, 7);
     if (team.set === 'B') buyPuzzleClue(7);
     assert.equal(run(id, 'wifi', 7, 'wrong-password').status, 400);
@@ -128,6 +139,7 @@ test('two-team competition: free order 1-7, Wi-Fi unlocks 8-12, then the circuit
     assert.equal(team.words.at(-1), 'I');
     assert.deepEqual(publicGame(game, id, now).team.unlocked, [8, 9, 10, 11, 12]);
     assert.equal(run('admin', 'set-sheet', null, 'A', id).status, 409, 'the sheet locks once answered from');
+    assert.equal(run(id, 'open', team.stage, 13).status, 409, 'the circuit waits for 08 to 12');
     assert.equal(run(id, 'open', team.stage, 11).status, 200);
     answer(11);
     assert.equal(team.stage, 12);
@@ -178,6 +190,7 @@ test('server lockouts escalate, clues unlock progressively, and the next quiz re
   const team = game.teams.TEAM01;
   team.startedAt = 1;
   team.stage = 2;
+  team.done = [1];
   team.set = 'A';
   let now = 2000;
   const run = (action, value) => play(game, team.id, { action, stage: team.stage, value }, now);
@@ -333,6 +346,7 @@ test("switching challenges keeps each one's clues and lockout", () => {
   play(game, 'TEAM01', { action: 'clock-in', value: 'a', teamName: 'Odd Squad', set: 'A' }, 0);
   play(game, 'admin', { action: 'set-sheet', value: 'A', teamId: 'TEAM01' }, 0);
   const run = (action, value, now) => play(game, 'TEAM01', { action, stage: team.stage, value }, now);
+  team.done = [1];
   run('open', 2, 10);
   assert.equal(run('quiz', 'zzz', 20).status, 400);
   assert.equal(run('heart', null, 30).status, 200);
@@ -404,4 +418,35 @@ test('picture puzzle: drag and drop swaps any two squares and solves the board',
   assert.equal(play(game, id, { action: 'swap', stage: 1, value: [7, 8] }, 20).status, 200);
   assert.ok(game.teams[id].done.includes(1));
   assert.ok(game.teams[id].words.includes('Sometimes'));
+});
+
+test('two clues per challenge; the puzzle has three placing hearts; the circuit has eight, one per gate', () => {
+  for (const set of ['A', 'B']) {
+    const steps = demoPlay(set).filter(step => step.stage <= 13);
+    for (const step of steps) assert.equal(step.clues.length, step.stage === 13 ? 8 : step.stage === 1 ? 3 : 2, `${set} challenge ${step.stage}`);
+    const circuit = steps.find(step => step.stage === 13);
+    assert.equal(new Set(circuit.clues.map(clue => clue.match(/^G(\d)/)[1])).size, 8, 'one clue per gate');
+  }
+});
+
+test('picture puzzle hearts slide pieces home two at a time and survive a board reset', () => {
+  const game = createGame(accounts.slice(0, 1), 0);
+  const team = game.teams.TEAM01;
+  play(game, 'TEAM01', { action: 'clock-in', value: 'a', teamName: 'Odd Squad', set: 'A' }, 0);
+  team.board = [2, 1, 4, 3, 6, 5, 8, 7, 0];
+  team.initialBoard = team.board;
+  const run = (action, value, now = 10) => play(game, 'TEAM01', { action, stage: 1, value }, now);
+  assert.equal(run('heart').status, 200);
+  assert.deepEqual(team.board.slice(0, 2), [1, 2]);
+  assert.equal(run('swap', [8, 2]).status, 200);
+  assert.equal(run('reset-board').status, 200);
+  assert.deepEqual(team.board.slice(0, 2), [1, 2], 'placed pieces stay after a reset');
+  run('heart');
+  run('heart');
+  assert.deepEqual(team.board.slice(0, 6), [1, 2, 3, 4, 5, 6]);
+  assert.equal(team.hearts, 0);
+  assert.equal(run('heart').status, 409, 'three helps only');
+  assert.equal(team.done.includes(1), false);
+  assert.equal(run('swap', [6, 7]).status, 200);
+  assert.ok(team.done.includes(1));
 });
