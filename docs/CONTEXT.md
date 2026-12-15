@@ -16,7 +16,7 @@ The Sentence Hunt (Scranton Edition) is a laptop-based team race for a live offi
 ## 2. Stack
 
 - **Next.js 16 (App Router), React 19, plain JavaScript** (`.js` / `.mjs`, no TypeScript). There is no `layout.tsx`; the layout is `app/layout.js`.
-- **Plain CSS, no Tailwind.** Styles: `app/style.css` (layout and components), `app/design/palette.css` (tokens), `app/design/geometry.css` + `geometry.js` (poster scenes).
+- **Plain CSS, no Tailwind.** Styles: `app/style.css` (layout and components), `app/design/palette.css` (tokens), `app/design/geometry.css` + `geometry.js` (hero painting, stage plates).
 - **Storage:** Supabase (Postgres via the Data API, RPC functions in `supabase/schema.sql`) in the cloud; `node:sqlite` locally. Logic in `lib/storage.mjs`; game rules in `lib/game.mjs`, `lib/questions.mjs`, `lib/puzzles.mjs`.
 - **Auth:** server-configured team passwords (`HUNT_TEAMS`) and signed HTTP-only cookies. No Supabase Auth.
 - **Tests:** `node --test`. `test/game.test.mjs` and `test/storage.test.mjs` need no packages; `test/recovery.test.mjs` needs `@electric-sql/pglite` (a dev dependency).
@@ -35,6 +35,7 @@ The Sentence Hunt (Scranton Edition) is a laptop-based team race for a live offi
 | 14 Dec 05:14 | PR #2: heart clues in every challenge, README spoilers hidden. Current production |
 | 14 Dec | A Copilot session drafted the Swiss-80s redesign locally (`DESIGN.md`, `public/posters/`, `public/art/paper-grain.svg`, `<link>` Google Fonts in `layout.js`). It was never committed or built, and several writes were blocked. **PR #3 supersedes it: discard that local draft.** The same worktree has a stray uncommitted `randomBytes` import in `lib/storage.mjs`; revert it, don't commit it. |
 | 14 Dec | PR #3 (Claude): Swiss-80s design system, this brief, then the Round 1 rules (section 7) |
+| 15 Dec | Literary-journal restyle (DESIGN.md), painted login, bottom-right notifications, slow question transitions |
 
 ## 3a. Game rules as built before Round 1 (from Copilot's handover, checked against `lib/game.mjs`)
 
@@ -80,26 +81,9 @@ The Sentence Hunt (Scranton Edition) is a laptop-based team race for a live offi
 ### 4.6 Reference images
 - The 8 reference images (5 fan posters, 3 show stills) are copyrighted works by others. At Rizu's request they are in git under `docs/design-reference/` (outside `public/`, so the site never serves them). The repo is still **public**; Rizu plans to make it private. The game itself uses only original CSS geometry plus cutouts Rizu supplies under `public/posters/`.
 
-## 5. Swiss-80s Office Sitcom design system (summary)
+## 5. Literary-journal design system (summary, since 15 Dec)
 
-The full spec, with rules and examples, is `DESIGN.md` in the repo root. Key values:
-
-| Token | Hex | Role |
-|---|---|---|
-| Archival Paper | `#F2EFE4` | Primary canvas, outer border |
-| Warm Newsprint | `#E4E0D3` | Secondary surface, stage walls |
-| Printer's Ink | `#1C1D1B` | Text, borders, hairlines, hard shadows |
-| Muted Slate Ink | `#52534F` | Metadata, billing |
-| Dunder Cyan | `#5AB5AC` | Watercooler circle, highlights |
-| Terracotta Coral | `#D97E63` | Floor plane, warm contrast |
-| Corporate Cobalt | `#3478C6` | Conference floor, primary action |
-| Safety Ochre | `#B68B38` | Venetian blinds, warnings |
-| Steel Roof Blue-Grey | `#5B8BA0` | Sky, headers |
-| Deep Navy | `#1D3C63` | Footer bar, dark surface |
-
-Type: **Archivo** 700/800/900 (headlines, `-0.03em`, line-height `0.95`), **DM Sans** 400/500/700 (body, dialogue, cast billing at `0.7rem`/`1.2`), **IBM Plex Mono** 500/600 (timecodes, `REC ●`, `/05`, scores).
-
-Geometry: 2px ink grid dividers, colour-swatch bar top-left, CSS-only stages A (conference), B (watercooler), C (rooftop), D (blinds), paper grain at `0.04`, hard `4px 4px 0 #1C1D1B` shadows, radius `0`–`2px`, no blurred shadows, no gradients, no pills.
+The full spec is `DESIGN.md`. Rizu replaced the Swiss-80s look on 15 Dec with the "General Intelligence Company" reference: parchment `#FEFFFC`, white cards, mist `#DEE2DE` hairlines, Fraunces 400 display with tight tracking, Inter for the interface, dusk `#1F1F29` as the only filled button, signal blue `#41A1CF` for outlined calls to action, 8px buttons, 14px cards, 24px login plate, 50px frosted pill nav, soft shadows. Set 2 is the same journal by firelight (dark). The Light/Dark toggle stays. The login is a painted sky (day or dusk) with the title in the open sky and a glass sign-in card; notifications slide in at the bottom right; the next question arrives with a slow page turn.
 
 ## 6. Reference images
 

@@ -1,14 +1,13 @@
-/* Poster framing: swatch bars and poster cards. Stage backdrops live in stages.css. */
-.color-bar { display: flex; width: fit-content; margin-bottom: .85rem; }
-.color-bar i { width: 2.2rem; height: .375rem; }
+/* Plate framing: poster cards and stage plates. Stage backdrops live in stages.css. */
 
 .poster {
   max-width: 31rem;
   margin: 1.6rem 0 0;
   padding: .8rem;
-  border: var(--rule);
+  border: var(--hairline);
+  border-radius: var(--r-card);
   background: var(--paper);
-  box-shadow: var(--shadow-hard);
+  box-shadow: var(--shadow-soft);
 }
 .poster .stage { aspect-ratio: 5 / 3; }
 .poster figcaption {
@@ -20,9 +19,9 @@
   color: var(--slate);
   font: 400 .7rem/1.2 var(--sans);
 }
-.poster strong { color: var(--ink); font: 600 1.6rem/1 var(--mono); }
-.stage.banner { height: clamp(5rem, 14vw, 9rem); border: var(--rule); margin-top: 1rem; }
-.stage.stage-scene { flex: none; width: clamp(4.5rem, 16vw, 9.5rem); aspect-ratio: 5 / 3; border: var(--rule); }
+.poster strong { color: var(--ink); font: 400 1.6rem/1 var(--display); }
+.stage.banner { height: clamp(5rem, 14vw, 9rem); border: var(--hairline); border-radius: var(--r-card); margin-top: 1rem; }
+.stage.stage-scene { flex: none; width: clamp(4.5rem, 16vw, 9.5rem); aspect-ratio: 5 / 3; border: var(--hairline); border-radius: var(--r-button); }
 
 .poster__image { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
 
