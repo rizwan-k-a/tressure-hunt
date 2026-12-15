@@ -306,3 +306,39 @@ legend { font: 800 .95rem var(--display); padding-inline: .3rem; }
 .set-picker input { position: absolute; opacity: 0; pointer-events: none; }
 .set-picker label:focus-within { outline: 3px solid var(--ochre); outline-offset: 2px; }
 .set-picker > small { grid-column: 1 / -1; }
+
+/* Motion: one short rise when something new appears, a drop for opened panels, and current flowing in the circuit. */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { transform: scale(.85); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes flow { to { stroke-dashoffset: -20; } }
+@keyframes glow { 50% { opacity: .55; } }
+.stage-body { animation: rise .3s ease-out; }
+.notice, .feedback, .passage, .numbered-options li { animation: rise .28s ease-out both; }
+.numbered-options li:nth-child(2) { animation-delay: .04s; }
+.numbered-options li:nth-child(3) { animation-delay: .08s; }
+.numbered-options li:nth-child(4) { animation-delay: .12s; }
+summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: .5rem; font-weight: 600; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: '▸'; display: inline-block; transition: transform .2s ease; }
+details[open] > summary::before { transform: rotate(90deg); }
+details[open] > :not(summary) { animation: drop .25s ease-out; }
+select { cursor: pointer; transition: background .15s, border-color .15s, transform .15s; }
+select:hover:enabled, select:focus-visible { background: var(--overlay); }
+.gate:has(select:focus-visible), .gate:hover { transform: translateY(-1px); }
+.gate { transition: transform .15s; }
+.word[draggable="true"] { cursor: grab; transition: transform .15s; }
+.word[draggable="true"]:hover { transform: translate(-1px, -2px); }
+.set-picker label { transition: background .15s, color .15s, box-shadow .15s; }
+.circuit-diagram .gate-box { transform-box: fill-box; transform-origin: center; transition: fill .25s, stroke .25s; }
+.circuit-diagram .gate-box.set { animation: pop .3s ease-out; }
+.circuit-diagram .bulb circle, .circuit-diagram .bulb rect { transition: fill .35s, stroke .35s; }
+.circuit-diagram .bulb.on circle { animation: glow 1.4s ease-in-out 2; }
+.circuit-diagram .wire { transition: stroke .3s; }
+.circuit-diagram.tested .wire { stroke-dasharray: 6 4; animation: flow .9s linear infinite; }
+.circuit-diagram .wire.hot { stroke: var(--ochre); stroke-width: 3; }
+@media (prefers-reduced-motion: reduce) {
+  .stage-body, .notice, .feedback, .passage, .numbered-options li, details[open] > :not(summary),
+  .circuit-diagram .gate-box.set, .circuit-diagram .bulb.on circle, .circuit-diagram.tested .wire { animation: none; }
+  summary::before, select, .gate, .word[draggable="true"], .set-picker label, .circuit-diagram * { transition: none; }
+}

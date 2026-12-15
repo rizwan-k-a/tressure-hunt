@@ -147,4 +147,5 @@ Open questions for Rizu: should the clock stop on the correct sentence instead? 
 - Challenge 13 (logic-gate circuit) opens only after 1 to 12 are all done; the sentence opens after 13.
 - No coordinator codes during play. Teams pick Set 1 or Set 2 on the clock-in form (the venue tells them which); it can't change afterwards. The coordinator can correct a wrong pick in `/admin` until the team answers a sheet question.
 - Set 1 plays on a light paper theme, Set 2 on the dark theme (whole page, circuit included). The coordinator has a Light/Dark theme button in the console header (kept per laptop).
-- Circuit clues each give one gate's answer (8 clues).
+- Circuit clues each give one gate: the right gate and the wrong options (8 clues). G1 offers AND/XOR/OR so the five test rows admit exactly one placement.
+- No two-clue cap: sheet questions have 3 clues (the third gives the word's length and first letter); challenges 1 and 7 have 3.

@@ -12,7 +12,7 @@ const num = n => String(n).padStart(2, '0');
 const time = ms => `${Math.floor(ms / 60000)}m ${Math.floor(ms / 1000) % 60}s`;
 const rules = [
   'You have 90 minutes. Your clock starts when you clock in and stops when all 13 challenges are done.',
-  'You start with 3 hearts. A heart opens a clue straight away (2 clues per challenge; the circuit has one clue per gate).',
+  'You start with 3 hearts. A heart opens a clue straight away. Each challenge has 3 clues, and the circuit has one clue per gate (8).',
   'Out of hearts? You can still ask for a clue. It opens after 30 s, then 1 min, 1 min 30 s, and 2 min each time after that.',
   'Every case file has a passage. Your answer gives a number (add its digits, or use the number on the right option); type that word of the passage.',
   'A wrong answer or a failed circuit test locks you out for 30 s, rising to 2 min. No skipping.',
@@ -313,7 +313,7 @@ function Team({ data, now, busy, send, message }) {
             <p>You answered {team.answered} of 13 challenges. Thanks for playing Round {data.round}.</p></div>
           : <>
             {team.cluesDoneAt && <p className="notice"><strong>Clock stopped at {clockTime}.</strong> All 13 words collected. Put the sentence in order to finish the round.</p>}
-            <Challenge key={team.stage} data={data} now={now} busy={busy} send={send} />
+            <div className="stage-body" key={team.stage}><Challenge data={data} now={now} busy={busy} send={send} /></div>
             {message && <p className={`feedback ${message.error ? 'error' : 'ok'}`} role="status">{message.text}</p>}
           </>}
       </section>
@@ -435,15 +435,17 @@ const nodeAt = { A: [40, 50], B: [40, 115], C: [40, 180], D: [40, 245], G1: [170
   G4: [320, 105], G5: [320, 190], G6: [470, 110], G7: [470, 215], G8: [610, 160] };
 const bulbOf = [5, 6, 7];
 
-function CircuitDiagram({ gates, lit }) {
-  return <svg className="circuit-diagram" viewBox="0 0 700 290" role="img"
+function CircuitDiagram({ gates, lit, signals }) {
+  // After a test, current flows along the wires: a wire carrying 1 on the first test row glows.
+  const high = source => signals && (source.startsWith('G') ? signals[Number(source.slice(1)) - 1] : circuitInputs['ABCD'.indexOf(source)]) === 1;
+  return <svg className={`circuit-diagram ${signals ? 'tested' : ''}`} viewBox="0 0 700 290" role="img"
     aria-label={`Circuit diagram. Bulbs: ${lit ? lit.map(on => on ? 'lit' : 'dark').join(', ') : 'not tested yet'}.`}>
     {wiring.map(([left, right], i) => [left, right].map(source => {
       const [x1, y1] = nodeAt[source];
       const [x2, y2] = nodeAt[`G${i + 1}`];
       const sx = source.startsWith('G') ? x1 + 38 : x1 + 14;
       const mid = (sx + x2 - 38) / 2;
-      return <polyline key={`${source}-${i}`} className="wire" points={`${sx},${y1} ${mid},${y1} ${mid},${y2 + (source === left ? -8 : 8)} ${x2 - 38},${y2 + (source === left ? -8 : 8)}`} />;
+      return <polyline key={`${source}-${i}`} className={`wire ${high(source) ? 'hot' : ''}`} points={`${sx},${y1} ${mid},${y1} ${mid},${y2 + (source === left ? -8 : 8)} ${x2 - 38},${y2 + (source === left ? -8 : 8)}`} />;
     }))}
     {[...'ABCD'].map(wire => <g key={wire}><rect className="pin" x={nodeAt[wire][0] - 14} y={nodeAt[wire][1] - 14} width="28" height="28" />
       <text x={nodeAt[wire][0]} y={nodeAt[wire][1] + 5} textAnchor="middle">{wire}</text></g>)}
@@ -451,7 +453,7 @@ function CircuitDiagram({ gates, lit }) {
       const [x, y] = nodeAt[`G${i + 1}`];
       const bulb = bulbOf.indexOf(i);
       return <g key={i}>
-        <rect className={`gate-box ${gates[i] ? 'set' : ''}`} x={x - 38} y={y - 22} width="76" height="44" />
+        <rect key={gates[i] || 'empty'} className={`gate-box ${gates[i] ? 'set' : ''}`} x={x - 38} y={y - 22} width="76" height="44" />
         <text x={x} y={y - 4} textAnchor="middle" className="gate-id">G{i + 1}</text>
         <text x={x} y={y + 14} textAnchor="middle" className="gate-name">{gates[i] || '?'}</text>
         {bulb >= 0 && <g className={`bulb ${lit?.[bulb] ? 'on' : ''}`}>
@@ -466,17 +468,27 @@ function CircuitDiagram({ gates, lit }) {
 function Circuit({ rows, team, now, busy, send }) {
   const [gates, setGates] = useState(Array(8).fill(''));
   const [lit, setLit] = useState(null);
+  const [signals, setSignals] = useState(null);
+  const [hint, setHint] = useState('');
   const seconds = Math.max(0, Math.ceil((team.until - now) / 1000));
   function place(i, value) {
-    if (!busy && gateOptions[i].includes(value)) setGates(previous => previous.map((gate, index) => i === index ? value : gate));
+    if (busy) return;
+    // A gate that does not fit the slot used to be dropped silently; now the team is told which gates fit.
+    if (!gateOptions[i].includes(value)) return setHint(`G${i + 1} only takes ${gateOptions[i].join(', ')}.`);
+    setHint('');
+    setLit(null);
+    setSignals(null);
+    setGates(previous => previous.map((gate, index) => i === index ? value : gate));
   }
   async function test() {
-    setLit(bulbOf.map(i => evaluateCircuit(gates, circuitInputs)[i] === 1));
+    const main = evaluateCircuit(gates, circuitInputs);
+    setSignals(main);
+    setLit(bulbOf.map(i => main[i] === 1));
     await send('circuit', gates);
   }
   return <>
     <p>Choose a gate for each of G1 to G8 so the three bulbs match every test row below. Testing only shows the bulbs for the first row, and a failed test locks the board for a while, so think before you test. Each clue gives the answer for one gate.</p>
-    <CircuitDiagram gates={gates} lit={lit} />
+    <CircuitDiagram gates={gates} lit={lit} signals={signals} />
     <div className="word-bank">{['AND', 'XOR', 'NAND', 'OR', 'NOR'].map(gate =>
       <span className="word" key={gate} draggable={!busy} onDragStart={event => event.dataTransfer.setData('text/plain', gate)}>{gate}</span>)}</div>
     <div className="circuit">{[[0, 1, 2], [3, 4], [5, 6, 7]].map((group, stage) =>
@@ -491,6 +503,7 @@ function Circuit({ rows, team, now, busy, send }) {
       <tbody>{rows.map(({ input, bulbs }) => <tr key={input.join('')}><th>{input.join(' ')}</th>
         {bulbs.map((bit, i) => <td key={i} aria-label={bit ? 'lit' : 'dark'}>{bit ? '● lit' : '○ dark'}</td>)}</tr>)}</tbody></table>
     </div></details>
+    {hint && <p className="notice error" role="status">{hint}</p>}
     {seconds > 0 && <p className="notice error">Board locked: {seconds} s left</p>}
     <button className="primary" disabled={busy || seconds > 0 || gates.some(gate => !gate)} onClick={test}>Test circuit</button>
   </>;

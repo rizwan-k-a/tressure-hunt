@@ -40,20 +40,24 @@ test('vault shuffles are permutations, unsolved and solvable; moves cannot wrap 
   assert.equal(slide([1, 2, 0, 3, 4, 5, 6, 7, 8], 3), null);
 });
 
-test('the bulb test rows admit only two of 2,916 placements, both agreeing with the clues', () => {
+test('the bulb test rows admit exactly one of 2,916 placements, and every gate clue matches it', () => {
   const combinations = gateOptions.reduce((list, options) => list.flatMap(gates => options.map(gate => [...gates, gate])), [[]]);
   assert.equal(combinations.length, 2916);
   const passing = combinations.filter(gates => circuitTargets.every(({ input, bulbs }) =>
     bulbGates.every((gate, i) => evaluateCircuit(gates, input)[gate] === bulbs[i])));
-  assert.equal(passing.length, 2);
-  assert.ok(passing.some(gates => gates.join() === circuit.join()));
+  assert.deepEqual(passing, [circuit], 'only one placement lights every row');
   for (const gates of passing) assert.deepEqual([gates[2], gates[6], gates[7]], ['NAND', 'OR', 'AND'], 'clues: G3 NAND, G7 OR, G8 AND');
   const game = createGame(accounts.slice(0, 1), 0);
   Object.assign(game.teams.TEAM01, { startedAt: 0, stage: 13, clues: 8 });
   const view = publicGame(game, 'TEAM01', 1);
   assert.equal(view.clueTotal, 8, 'one clue per gate');
-  assert.deepEqual(view.puzzleClues.slice(0, 3), ['G3 is NAND.', 'G7 is OR.', 'G8 is AND.']);
-  assert.deepEqual(view.puzzleClues.map(clue => clue.match(/^G(\d) is (\w+)\.$/)).map(([, n, gate]) => circuit[n - 1] === gate), Array(8).fill(true));
+  assert.equal(view.puzzleClues[0], 'G3 is NAND, not AND or XOR.');
+  for (const clue of view.puzzleClues) {
+    const [, n, gate, others] = clue.match(/^G(\d) is (\w+), not (.+)\.$/);
+    assert.equal(gate, circuit[n - 1], clue);
+    assert.deepEqual(others.split(' or ').sort(), gateOptions[n - 1].filter(option => option !== gate).sort(), clue);
+  }
+  assert.deepEqual(view.puzzleClues.map(clue => clue.slice(0, 2)).sort(), ['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8'], 'one clue per gate');
   assert.deepEqual(evaluateCircuit(circuit), Array(8).fill(1));
   assert.ok(new Set(circuitTargets.map(row => row.bulbs.join(''))).size >= 3, 'rows light different bulbs');
 });
@@ -180,7 +184,7 @@ test('server lockouts escalate, clues unlock progressively, and the next quiz re
   for (const [i, seconds] of [30, 60, 90, 120, 120].entries()) {
     assert.equal(run('quiz', '1').status, 400);
     assert.equal(team.until - now, seconds * 1000);
-    assert.equal(team.clues, Math.min(2, Math.max(0, i - 1)));
+    assert.equal(team.clues, Math.min(3, Math.max(0, i - 1)), 'no two-clue cap');
     assert.equal(run('quiz', 'where').status, 429);
     now = team.until;
   }
@@ -200,7 +204,8 @@ test('both sheets have 10 class-10 questions, 5 easy and 5 hard, each with a pas
     assert.equal(sheet.length, 10);
     assert.deepEqual(sheet.map(question => question.level), [...Array(5).fill('easy'), ...Array(5).fill('hard')]);
     for (const question of sheet) {
-      assert.equal(question.clues.length, 2);
+      assert.equal(question.clues.length, 3, 'two worked clues plus the word shape');
+      assert.match(question.clues[2], new RegExp(`starts with “${question.reward[0]}”`));
       assert.ok(question.passage, `${set}: every question has a passage`);
       assert.equal(question.answers[0], question.reward, 'the passage word is the hidden sentence word');
       assert.ok(isCorrect(question, ` ${question.reward.toUpperCase().replace("'", '’')} `), 'case, spaces and curly apostrophes are ignored');
