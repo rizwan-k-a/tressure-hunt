@@ -4,7 +4,7 @@ import { randomInt } from 'node:crypto';
 import { createGame, play, publicGame, keyPassages, circuitTargets, bulbGates, rankings, elapsed, upgradeGame } from '../lib/game.mjs';
 import { roster } from '../lib/roster.mjs';
 import { questions, quizStages, isCorrect } from '../lib/questions.mjs';
-import { evaluateCircuit, gateOptions, slide, solved, shuffledBoard } from '../lib/puzzles.mjs';
+import { evaluateCircuit, gateOptions, slide, solved, shuffledBoard, swap } from '../lib/puzzles.mjs';
 
 const accounts = [{ id: 'TEAM01', number: 1, name: 'Odd' }, { id: 'TEAM02', number: 2, name: 'Even' }];
 const circuit = ['XOR', 'AND', 'NAND', 'AND', 'AND', 'AND', 'OR', 'AND'];
@@ -389,4 +389,19 @@ test('the coordinator demo play covers both sets with every clue and answer; tea
   }
   assert.equal('demo' in publicGame(game, 'TEAM01', 1), false, 'teams never see the demo play');
   assert.equal('demo' in publicGame(game, null, 1), false);
+});
+
+test('picture puzzle: drag and drop swaps any two squares and solves the board', () => {
+  assert.deepEqual(swap([1, 2, 3, 4, 5, 6, 7, 0, 8], 7, 8), solved);
+  assert.equal(swap(solved, 2, 2), null);
+  assert.equal(swap(solved, 0, 9), null);
+  assert.equal(swap(solved, '1', 2), null);
+  const game = createGame(accounts.slice(0, 1), 0);
+  const id = 'TEAM01';
+  Object.assign(game.teams[id], { startedAt: 1, set: 'A', board: [2, 1, 3, 4, 5, 6, 7, 0, 8] });
+  assert.equal(play(game, id, { action: 'swap', stage: 1, value: [0, 0] }, 10).status, 400);
+  assert.equal(play(game, id, { action: 'swap', stage: 1, value: [0, 1] }, 10).status, 200);
+  assert.equal(play(game, id, { action: 'swap', stage: 1, value: [7, 8] }, 20).status, 200);
+  assert.ok(game.teams[id].done.includes(1));
+  assert.ok(game.teams[id].words.includes('Sometimes'));
 });

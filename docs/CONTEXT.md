@@ -35,7 +35,8 @@ The Sentence Hunt (Scranton Edition) is a laptop-based team race for a live offi
 | 14 Dec 05:14 | PR #2: heart clues in every challenge, README spoilers hidden. Current production |
 | 14 Dec | A Copilot session drafted the Swiss-80s redesign locally (`DESIGN.md`, `public/posters/`, `public/art/paper-grain.svg`, `<link>` Google Fonts in `layout.js`). It was never committed or built, and several writes were blocked. **PR #3 supersedes it: discard that local draft.** The same worktree has a stray uncommitted `randomBytes` import in `lib/storage.mjs`; revert it, don't commit it. |
 | 14 Dec | PR #3 (Claude): Swiss-80s design system, this brief, then the Round 1 rules (section 7) |
-| 15 Dec | Literary-journal restyle (DESIGN.md), painted login, bottom-right notifications, slow question transitions |
+| 15 Dec | Literary-journal restyle (DESIGN.md), painted login, bottom-right notifications, slow question transitions (PR 15) |
+| 15 Dec | Game layout: full-width HUD and three columns, Pixelify Sans, chroma-wave background, pixel flowers and Office props, particle "Round 1." title, sand chart question in both sets (Set 2 Q07 replaced), drag-and-drop picture puzzle. React Bits Pro components were rebuilt in plain JS (no install, no licence key) |
 
 ## 3a. Game rules as built before Round 1 (from Copilot's handover, checked against `lib/game.mjs`)
 
@@ -81,9 +82,9 @@ The Sentence Hunt (Scranton Edition) is a laptop-based team race for a live offi
 ### 4.6 Reference images
 - The 8 reference images (5 fan posters, 3 show stills) are copyrighted works by others. At Rizu's request they are in git under `docs/design-reference/` (outside `public/`, so the site never serves them). The repo is still **public**; Rizu plans to make it private. The game itself uses only original CSS geometry plus cutouts Rizu supplies under `public/posters/`.
 
-## 5. Literary-journal design system (summary, since 15 Dec)
+## 5. Pixel journal design system (summary, since 15 Dec)
 
-The full spec is `DESIGN.md`. Rizu replaced the Swiss-80s look on 15 Dec with the "General Intelligence Company" reference: parchment `#FEFFFC`, white cards, mist `#DEE2DE` hairlines, Fraunces 400 display with tight tracking, Inter for the interface, dusk `#1F1F29` as the only filled button, signal blue `#41A1CF` for outlined calls to action, 8px buttons, 14px cards, 24px login plate, 50px frosted pill nav, soft shadows. Set 2 is the same journal by firelight (dark). The Light/Dark toggle stays. The login is a painted sky (day or dusk) with the title in the open sky and a glass sign-in card; notifications slide in at the bottom right; the next question arrives with a slow page turn.
+The full spec is `DESIGN.md`. Rizu replaced the Swiss-80s look on 15 Dec with the "General Intelligence Company" reference: parchment `#FEFFFC`, white cards, mist `#DEE2DE` hairlines, a display serif, Inter for the interface, dusk `#1F1F29` as the only filled button, signal blue `#41A1CF` for outlined calls to action, 8px buttons, 14px cards, 24px login plate, 50px frosted pill nav, soft shadows. Set 2 is the same journal by firelight (dark). The Light/Dark toggle stays. Later on 15 Dec it became game-like: chroma waves behind every page, pixel flowers and desk props, Pixelify Sans for titles and the HUD, a particle-dot "Round 1.", full-width HUD plus three columns, a sand chart question per set and a drag-and-drop picture puzzle. Notifications slide in at the bottom right; the next question arrives with a slow page turn.
 
 ## 6. Reference images
 

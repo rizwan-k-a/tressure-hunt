@@ -1,6 +1,6 @@
-# Literary Journal Design System
+# Pixel Journal Design System
 
-The visual language of The Sentence Hunt since 15 Dec (Rizu's "General Intelligence Company" reference): a literary journal read beside a bonfire. Parchment pages, a light display serif with tight tracking, hairline borders, soft shadows and one painted plate on the login. Set 1 reads the journal by day (light); Set 2 reads it by firelight (dark). Both share one language, and anyone can switch with the Light/Dark toggle in the header. Tokens live in `app/design/palette.css`; components in `app/style.css` and `app/design/geometry.js`.
+The visual language of The Sentence Hunt since 15 Dec: Rizu's "General Intelligence Company" journal (hairlines, soft shadows, glass cards, frosted pill nav), turned into a game. Chroma waves flow behind every page, pixel flowers and Office desk props (paper clips, staplers, mugs, sticky notes, pencils) sit on top of them, and glass panels hold the game. Titles, the HUD and numbers use a pixel font; reading text stays in Inter. Set 1 reads the journal by day (light); Set 2 reads it by firelight (dark). Both share one language, and anyone can switch with the Light/Dark toggle in the header. Tokens live in `app/design/palette.css`; components in `app/style.css` and `app/design/geometry.js`.
 
 ## 1. Colour
 
@@ -24,7 +24,7 @@ The visual language of The Sentence Hunt since 15 Dec (Rizu's "General Intellige
 
 **Roles.** Components use roles, never palette names: `--canvas`, `--card`, `--raised`, `--overlay`, `--inset`, `--line`, `--ink`, `--head`, `--body`, `--muted`, `--outline`, `--accent`, `--accent-ink`, `--accent-wash`, `--fill`, `--on-fill`, `--danger`, `--highlight`, `--glass`. `:root` holds the night values and `:root.theme-light` the day values.
 
-**Paintings.** The hero painting, stage plates and landscape use their own palette (`--sky`, `--lake`, `--ember`, `--flame`, the day and dusk sky stops, the hills). The hero sky swaps from day to dusk with the theme. Painting colours never style UI chrome; the only warm UI notes are `--ember` for hearts and errors and `--flame` for collected words and the lit bulb.
+**Art palettes.** Waves (`--wave-*`), particle dots (`--dot-*`), pixel props (`--px-*`), sand (`--sand`) and the stage plates (`--plate`, `--sky`, `--lake`, `--ember`, `--flame`) have their own tokens. Painting colours never style UI chrome; the only warm UI notes are `--ember` for hearts and errors and `--flame` for collected words and the lit bulb.
 
 Rules:
 - Raw colour values (hex, rgb) appear only in `palette.css`.
@@ -32,17 +32,29 @@ Rules:
 
 ## 2. Typography
 
-Loaded with `next/font/google` in `app/layout.js`: **Fraunces** 400/500 as `--font-serif` (stack `--display`) and **Inter** 400/500/600 as `--font-sans` (stacks `--sans`, `--mono`).
+Loaded with `next/font/google` in `app/layout.js`: **Pixelify Sans** 400–700 as `--font-pixel` (stack `--display`, also the particle title and sand chart labels) and **Inter** 400/500/600 as `--font-sans` (stacks `--sans`, `--mono`). Passages, prompts and rules are Inter, never the pixel font.
 
 | Role | Settings |
 |---|---|
-| Display (h1, "Round 1.", team name) | Fraunces 400, `letter-spacing: -0.04em`, line-height 0.92–1.05 |
-| Headings | Fraunces 400, `-0.03em`; about 27/40/48/54px |
-| Passages, ledes, collected words | Fraunces 400 at 1.1–1.2rem, line-height 1.5–1.65 |
+| Display (team name, headings, HUD numbers) | Pixelify Sans 600, no negative tracking |
+| "Round 1." on the login | Particle text: the word sampled into dots in a green, blue, pink, purple sweep (`--dot-1` to `--dot-4`); dots fly in and scatter from the pointer |
+| Passages, ledes, prompts | Inter 400 at 1.05–1.1rem, line-height 1.55–1.65 |
 | Interface, labels | Inter 400/500 at 13–18px, `letter-spacing: -0.01em`; labels are 500 |
-| Numbers | Inter with tabular figures; big counts use Fraunces |
+| Numbers | Inter with tabular figures; big counts and the HUD use Pixelify Sans |
 
 No ALL-CAPS labels, no arrows on buttons, ligatures off in display type.
+
+## 2b. Backdrop and game layout
+
+- **Chroma waves** (`app/design/waves.js`): a small WebGL shader, half resolution, about 30 fps, with grain. Colours `--wave-1` to `--wave-4`: violet-black to lavender by night, lilac to white by day. It redraws when the theme changes and stops for reduced motion.
+- **Cursor wave** (`app/design/cursorwave.js`): a grid of tiny coloured dots, squares, diamonds and triangles that swell into a ripple around the pointer. It draws only while the pointer moves, then settles into one static frame.
+- **Pixel field** (`app/design/pixels.js`): sprites drawn from character maps, one rect per pixel, `shape-rendering: crispEdges`. Flowers stand on a grass line along the bottom and sway in 4 steps; props bob in steps.
+- **Glass panels**: `--panel-glass` (86% white by day, 84% night) with a 12px blur so the waves show through without hurting reading.
+- **Game layout**: full width (up to 104rem). A HUD strip on top holds the team name, files, time and hearts beside the challenge track and progress bar. Below, three columns: word locker and withdraw on the left, the case file in the middle, house rules on the right (two columns under 1180px, one under 730px). Inside the case file, the task sits beside the answer box and clues (`.play-split`).
+- **Sand chart** (`app/design/sand.js`): each bar is a glass tube that fills with pixel grains of sand poured from above; the value is printed over each tube. Used for the chart question in each set.
+- **Picture puzzle**: drag any piece onto any square to swap them (mouse or touch), or tap two squares; a lifted ghost follows the pointer.
+
+**Performance rules.** Waves run at 24 fps (15 fps on 4-core machines or narrow screens) at half resolution and stop when the tab is hidden. The cursor wave, particle title and sand chart only animate while something moves, cap device pixel ratio (1.5 / 2 / 2) and stop otherwise. The backdrop components are memoised so the one-second clock never re-renders them. Panel blur is 8px. Reduced motion turns every loop off.
 
 ## 3. Shape and depth
 
@@ -57,15 +69,15 @@ No ALL-CAPS labels, no arrows on buttons, ligatures off in display type.
 - **Navigation.** A frosted pill (`--glass`, 14px backdrop blur, 1px edge, 50px radius) that stays at the top. The Light/Dark toggle is the filled pill at its right.
 - **Buttons.** Outlined by default (1px `--outline`, 8px radius, Inter 500). `.primary` is the one filled button (dusk by day, parchment by night). `.ghost` is the signal-blue outlined call to action (clue buttons). `.danger` is outlined in ember.
 - **Cards.** White on parchment, 1px mist hairline, 14px radius, soft shadow.
-- **Login.** A 24px-radius painted plate: a sky (day blue or bonfire dusk), drifting clouds, three hills and the office park, each layer on its own parallax speed. "Round 1." and the intro sit in the open sky above the hills, so the painting never covers them. The sign-in card is frosted glass over the painting.
-- **Team byline.** The team name in Fraunces with a 2px signal rule on its left.
-- **Passages.** An excerpt with a 2px signal rule, linen ground, Fraunces body.
+- **Login.** The particle "Round 1." title and the intro (on glass) on the left, the glass sign-in card on the right, all over the chroma waves and the pixel flowers.
+- **Team byline.** The team name in the pixel font with a 2px signal rule on its left, inside the HUD.
+- **Passages.** An excerpt with a 2px signal rule, linen ground, Inter body.
 - **Notifications.** Frosted cards slide in at the bottom right when a heart is spent, a clue opens or a case file closes, then slip away after about five seconds (`aria-live="polite"`).
 - **Motion.** Moving to the next question is a slow page turn (1s rise with a soft blur). Options and passages follow in a short stagger. Reduced motion turns all of it off.
 
 ## 5. Guardrails
 
-Enforced by `test/design.test.mjs`: exact palette tokens; the radius scale; both themes define every role; raw colours only in the palette; radii only from the scale; shadows only from tokens or inset rings; palette shadows stay soft; no CSS gradients (the SVG painting has its own); Fraunces and Inter in the layout.
+Enforced by `test/design.test.mjs`: exact palette tokens; the radius scale; both themes define every role; raw colours only in the palette; radii only from the scale; shadows only from tokens or inset rings; palette shadows stay soft; no CSS gradients (the SVG painting has its own); Pixelify Sans and Inter in the layout; the backdrop layers sit behind the page and stop for reduced motion.
 
 ## 6. Stage plates and cutouts
 
