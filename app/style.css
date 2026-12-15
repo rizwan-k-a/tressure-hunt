@@ -61,7 +61,6 @@ small { color: var(--muted); }
   box-shadow: var(--shadow-soft);
 }
 .brand { display: flex; align-items: baseline; gap: .7rem; flex-wrap: wrap; text-decoration: none; font: 400 1.3rem/1.1 var(--display); letter-spacing: 0; color: var(--head); }
-.submark { font: 400 .78rem/1 var(--sans); color: var(--muted); letter-spacing: 0; }
 nav { display: flex; align-items: center; gap: .3rem; flex-wrap: wrap; font-size: .9rem; font-weight: 500; }
 nav a { padding: .45rem .85rem; border-radius: var(--r-pill); text-decoration: none; transition: background .15s; }
 nav a:hover, nav a[aria-current] { background: var(--raised); }
@@ -433,3 +432,31 @@ select:hover:enabled { background: var(--overlay); }
 .demo__answer { padding: .85rem 1rem; border: var(--hairline); border-left: 3px solid var(--highlight); border-radius: var(--r-button); background: var(--raised); }
 .demo__answer .word { margin-left: .4rem; }
 .demo__map .current button { background: var(--accent-wash); color: var(--accent-ink); text-decoration: none; }
+
+/* Clues: a full-width row under the challenge, cards in the poster-3 colours (black, navy, ochre bar). */
+.clues { margin-top: 1.1rem; padding-top: 1rem; border-top: var(--hairline); }
+.clues__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-bottom: .8rem; }
+.clues__head h3 { margin: 0; font-size: 1.25rem; }
+.clues__head h3 span { margin-left: .5rem; font: 500 .85rem var(--sans); color: var(--muted); }
+.clues__wait { margin: 0; font: 500 .9rem var(--sans); color: var(--muted); }
+.clues__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .8rem; margin: 0; padding: 0; list-style: none; }
+.clue { display: grid; align-content: start; gap: .45rem; padding: .9rem 1rem 1rem; background: var(--clue-bg); color: var(--clue-ink); border: 1px solid var(--clue-edge); border-radius: var(--r-card); animation: drop .5s ease-out; }
+.clue b { font: 400 1rem/1 var(--display); color: var(--clue-tag); }
+.clue p { margin: 0; font: 400 1rem/1.5 var(--sans); }
+.poster-bar { display: flex; width: 4.5rem; height: 5px; }
+.poster-bar span { flex: 1; }
+.poster-bar span:nth-child(1) { background: var(--poster-black); }
+.poster-bar span:nth-child(2) { background: var(--poster-navy); }
+.poster-bar span:nth-child(3) { background: var(--poster-ochre); }
+:root:not(.theme-light) .poster-bar span:nth-child(1) { background: var(--poster-beige); }
+
+/* The counting rule, shown beside every case file answer box. */
+.steps { display: grid; gap: .35rem; margin: 0; padding: .75rem .9rem; list-style: none; counter-reset: step; background: var(--clue-bg); color: var(--clue-ink); border: 1px solid var(--clue-edge); border-radius: var(--r-card); }
+.steps li { counter-increment: step; display: flex; gap: .6rem; align-items: baseline; font: 500 .92rem/1.4 var(--sans); }
+.steps li::before { content: counter(step); flex: none; display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: var(--r-chip); background: var(--poster-navy); color: var(--poster-beige); font: 600 .8rem/1 var(--display); }
+.steps li:nth-child(2)::before { background: var(--poster-ochre); color: var(--poster-black); }
+.steps li:nth-child(3)::before { background: var(--poster-black); color: var(--poster-beige); }
+.play-split--puzzle { grid-template-columns: minmax(0, 30rem) minmax(10rem, 1fr); }
+@media (max-width: 560px) { .play-split--puzzle { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .clue { animation: none; } }
+:root:not(.theme-light) .steps li:nth-child(3)::before { background: var(--poster-beige); color: var(--poster-black); }

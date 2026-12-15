@@ -423,7 +423,7 @@ test('picture puzzle: drag and drop swaps any two squares and solves the board',
 test('two clues per challenge; the puzzle has three placing hearts; the circuit has eight, one per gate', () => {
   for (const set of ['A', 'B']) {
     const steps = demoPlay(set).filter(step => step.stage <= 13);
-    for (const step of steps) assert.equal(step.clues.length, step.stage === 13 ? 8 : step.stage === 1 ? 3 : 2, `${set} challenge ${step.stage}`);
+    for (const step of steps) assert.equal(step.clues.length, step.stage === 13 ? 8 : step.stage === 1 || step.stage === 7 ? 3 : 2, `${set} challenge ${step.stage}`);
     const circuit = steps.find(step => step.stage === 13);
     assert.equal(new Set(circuit.clues.map(clue => clue.match(/^G(\d)/)[1])).size, 8, 'one clue per gate');
   }

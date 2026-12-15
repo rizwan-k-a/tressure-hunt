@@ -56,6 +56,12 @@
   --dot-blue: #2D9CDB;
   --dot-pink: #E8347A;
   --dot-purple: #9B3FD9;
+  /* Poster 3 (conference room, ochre blinds): the clue cards and counting steps */
+  --poster-black: #1B1B1B;
+  --poster-navy: #1F4A85;
+  --poster-ochre: #C4922E;
+  --poster-beige: #ECE8DC;
+  --poster-night: #18233A;
   --current-day: #12814A;  /* circuit current on light pages (4.9:1 on linen) */
   --current-night: #3DDC84; /* circuit current on dark pages */
 
@@ -119,6 +125,10 @@
   --highlight: var(--flame);
   --on-highlight: var(--dusk);
   --current: var(--current-night);
+  --clue-bg: var(--poster-night);
+  --clue-ink: var(--poster-beige);
+  --clue-tag: var(--poster-ochre);
+  --clue-edge: var(--poster-navy);
   --glass: rgba(28, 28, 37, .8);
   --panel-glass: rgba(28, 28, 37, .84);
   --glass-edge: rgba(254, 255, 252, .16);
@@ -179,6 +189,10 @@
   --danger-wash: var(--ember-wash);
   --glass: rgba(254, 255, 252, .86);
   --current: var(--current-day);
+  --clue-bg: var(--poster-beige);
+  --clue-ink: var(--poster-black);
+  --clue-tag: var(--poster-navy);
+  --clue-edge: var(--poster-ochre);
   --panel-glass: rgba(255, 255, 255, .86);
   --glass-edge: rgba(254, 255, 252, .7);
   --shadow-soft: 0 2px 6px rgba(0, 0, 0, .08);
