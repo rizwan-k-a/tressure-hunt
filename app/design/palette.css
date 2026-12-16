@@ -168,7 +168,6 @@
   --r-chip: 4px;
   --r-button: 8px;
   --r-card: 14px;
-  --r-glass: 20px; /* the Round 1 frosted plate (Rizu's spec) */
   --r-surface: 24px;
   --r-pill: 50px;
 
@@ -236,10 +235,6 @@
   --clue-edge: var(--poster-ochre);
   --panel-glass: rgba(255, 255, 255, .86);
   --glass-edge: rgba(254, 255, 252, .7);
-  /* Frosted lavender-tinted plate under the light-mode title */
-  --title-glass: rgba(255, 255, 255, .28);
-  --title-glass-edge: rgba(255, 255, 255, .55);
-  --shadow-glass: 0 8px 32px rgba(39, 25, 70, .10), inset 0 1px 0 rgba(255, 255, 255, .6);
   --shadow-soft: 0 2px 6px rgba(0, 0, 0, .08);
   --shadow-lift: 0 12px 32px rgba(23, 23, 23, .12);
 }
