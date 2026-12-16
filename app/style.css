@@ -61,6 +61,7 @@ small { color: var(--muted); }
   border-radius: var(--r-pill);
   box-shadow: var(--shadow-soft);
 }
+:root.theme-light .top .masthead { backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); }
 .brand { display: flex; align-items: baseline; gap: .7rem; flex-wrap: wrap; text-decoration: none; font: 400 1.3rem/1.1 var(--display); letter-spacing: 0; color: var(--nav-ink); }
 nav { display: flex; align-items: center; gap: .3rem; flex-wrap: wrap; font-size: .9rem; font-weight: 500; }
 nav a { padding: .45rem .85rem; border-radius: var(--r-pill); text-decoration: none; color: var(--nav-ink); transition: background .15s; }
