@@ -450,3 +450,16 @@ test('picture puzzle hearts slide pieces home two at a time and survive a board 
   assert.equal(run('swap', [6, 7]).status, 200);
   assert.ok(team.done.includes(1));
 });
+
+test('a new team always chooses its set; a rejoining team keeps it', () => {
+  const game = createGame(accounts.slice(0, 1), 0);
+  const team = game.teams.TEAM01;
+  team.set = 'B'; // left over from a preset: a new team must still choose
+  assert.equal(publicGame(game, null, 0).desks[0].hasSet, false);
+  assert.equal(play(game, 'TEAM01', { action: 'clock-in', value: 'a', teamName: 'Odd Squad' }, 0).status, 400, 'no set chosen');
+  assert.equal(play(game, 'TEAM01', { action: 'clock-in', value: 'a', teamName: 'Odd Squad', set: 'A' }, 0).status, 200);
+  assert.equal(team.set, 'A');
+  play(game, 'TEAM01', { action: 'release' }, 10);
+  assert.equal(play(game, 'TEAM01', { action: 'clock-in', value: 'b' }, 20).status, 200, 'rejoin is not asked for a set');
+  assert.equal(team.set, 'A');
+});
