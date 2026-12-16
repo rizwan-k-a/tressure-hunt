@@ -96,8 +96,15 @@ export default function Hunt({ mode }) {
     refresh(true);
     const poll = setInterval(refresh, 3000);
     // The clock re-renders the page, so it ticks only where a clock is on screen (a team desk or the console).
-    const clock = setInterval(() => { if (ticking.current) setNow(Date.now() + offset.current); }, 500);
-    return () => { clearInterval(poll); clearInterval(clock); ++request.current; };
+    // It fires just after each whole second of server time, so one render per second keeps the display exact.
+    let clock = 0;
+    const tick = () => {
+      const at = Date.now() + offset.current;
+      if (ticking.current) setNow(at);
+      clock = setTimeout(tick, 1000 - (at % 1000) + 8);
+    };
+    tick();
+    return () => { clearInterval(poll); clearTimeout(clock); ++request.current; };
   }, []);
 
   visibility.current = mode === 'team' && team && team.startedAt !== null && team.finishedAt === null ? team.stage : null;
@@ -157,20 +164,26 @@ export default function Hunt({ mode }) {
     localStorage.setItem('hunt-theme', JSON.stringify(saved));
   }
   useEffect(() => { document.documentElement.classList.toggle('theme-light', light); }, [light]);
-  // Parallax: scroll depth and pointer position feed CSS variables; layers move at different speeds.
+  // Parallax: scroll depth and pointer position nudge a few layers at different speeds.
+  // Writes go straight to those layers' translate, never to a variable on <html>: a variable on the root
+  // makes the browser restyle the whole page on every pointer move.
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const root = document.documentElement.style;
     let frame = 0;
-    const queue = fn => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fn); };
-    const onScroll = () => queue(() => root.setProperty('--scroll', String(Math.round(scrollY))));
-    const onPointer = event => queue(() => {
-      root.setProperty('--mx', (event.clientX / innerWidth * 2 - 1).toFixed(3));
-      root.setProperty('--my', (event.clientY / innerHeight * 2 - 1).toFixed(3));
-    });
-    addEventListener('scroll', onScroll, { passive: true });
+    let mx = 0;
+    let my = 0;
+    const paint = () => {
+      frame = 0;
+      const y = scrollY;
+      for (const el of document.querySelectorAll('.hero')) el.style.translate = `${(mx * 4).toFixed(1)}px ${(y * -.06).toFixed(1)}px`;
+      for (const el of document.querySelectorAll('.stage > *')) el.style.translate = `${(mx * -5).toFixed(1)}px ${(my * -3).toFixed(1)}px`;
+      for (const el of document.querySelectorAll('.section-title .banner')) el.style.translate = `0 ${(y * .08).toFixed(1)}px`;
+    };
+    const queue = () => { if (!frame) frame = requestAnimationFrame(paint); };
+    const onPointer = event => { mx = event.clientX / innerWidth * 2 - 1; my = event.clientY / innerHeight * 2 - 1; queue(); };
+    addEventListener('scroll', queue, { passive: true });
     addEventListener('pointermove', onPointer, { passive: true });
-    return () => { removeEventListener('scroll', onScroll); removeEventListener('pointermove', onPointer); cancelAnimationFrame(frame); };
+    return () => { removeEventListener('scroll', queue); removeEventListener('pointermove', onPointer); cancelAnimationFrame(frame); };
   }, []);
   // Notifications: a card slides in at the bottom right when a heart is spent, a clue opens or a case file closes.
   const [toasts, setToasts] = useState([]);
@@ -338,7 +351,7 @@ function Team({ data, now, busy, send, message }) {
       <div className="chyron"><strong>{team.teamName ?? team.name}</strong><span>{team.name}’s desk, {team.set ? setLabel(team.set) : 'question set not chosen yet'}, Round {data.round}</span></div>
       <div className="team-meta">{tag(`${completed}/13 files`, 'gold')}
         {!team.stoppedAt && left > 0 && tag(`${timecode(left).slice(3)} left`, left < 600000 ? 'coral' : '')}
-        <span className="hearts" aria-label={`${team.hearts} of 3 hearts`}>{'♥'.repeat(team.hearts)}{'♡'.repeat(3 - team.hearts)}</span></div>
+        <span className="hearts" role="img" aria-label={`${team.hearts} of 3 hearts`}>{'♥'.repeat(team.hearts)}{'♡'.repeat(3 - team.hearts)}</span></div>
     </div>
       <div className="hud__track">
         <ol className="stage-map" aria-label="Challenges">{stages.map((label, index) => {
@@ -377,7 +390,7 @@ function Team({ data, now, busy, send, message }) {
           <Scene variant={sceneFor(team.finishedAt ? 14 : team.stage)} className="stage-scene" />
         </div>
         {team.finishedAt ? <div className="finish"><strong>Sentence verified. Round {data.round} is closed for your desk.</strong>
-          <img className="finish__cast" src="/posters/puzzle/office-cast.jpg" alt="" width="1200" height="1200" loading="lazy" decoding="async" />
+          <img className="finish__cast" src="/posters/puzzle/office-cast.webp" alt="" width="1000" height="1000" loading="lazy" decoding="async" />
           <p className="final-time">{clockTime}</p>
           <p>Your time, from clocking in to collecting all 13 words. The coordinator has the full leaderboard.</p></div>
           : ended ? <div className="finish"><strong>{team.status === 'timeout' ? 'Time is up. The 90 minutes are over.'
@@ -471,7 +484,7 @@ function DragPuzzle({ board, busy, send }) {
     return () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
   }, [drag !== null]);
   return <div className="puzzle">
-    <div className={`vault ${drag?.moved ? 'dragging' : ''}`} ref={grid} aria-label="Picture puzzle: drag or tap two squares to swap them">
+    <div className={`vault ${drag?.moved ? 'dragging' : ''}`} ref={grid} role="group" aria-label="Picture puzzle: drag or tap two squares to swap them">
       {board.map((tile, i) => <button type="button" key={i} data-cell={i}
         className={['tile', tile ? '' : 'blank', held === i ? 'held' : '', drag?.moved && drag.from === i ? 'lifting' : '',
           drag?.moved && drag.over === i && drag.from !== i ? 'target' : ''].join(' ')}

@@ -79,9 +79,9 @@ nav .theme-toggle:hover:enabled { background: var(--fill-hover); }
 .cold-open { position: relative; display: flex; align-items: center; min-height: calc(100svh - 6.2rem); margin-bottom: -1rem; color: var(--head); }
 .entry { position: relative; display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(1.5rem, 4vw, 4rem); align-items: center; width: 100%; padding-block: clamp(1rem, 4vh, 2.5rem); }
 .particle-text { display: block; width: 100%; height: clamp(5.5rem, 13vw, 11rem); margin: 0 0 .8rem; touch-action: pan-y; }
-.lede { max-width: 34rem; margin-block: .4rem; padding: .8rem 1rem; font: 400 clamp(1.02rem, 1.3vw, 1.15rem)/1.55 var(--sans); color: var(--body); background: var(--panel-glass); border: var(--hairline); border-radius: var(--r-card); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.lede { max-width: 34rem; margin-block: .4rem; padding: .8rem 1rem; font: 400 clamp(1.02rem, 1.3vw, 1.15rem)/1.55 var(--sans); color: var(--body); background: var(--panel-glass); border: var(--hairline); border-radius: var(--r-card); }
 .facts { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1rem 0 0; }
-.facts div { display: grid; gap: .1rem; min-width: 6.5rem; padding: .6rem .9rem; background: var(--panel-glass); border: var(--hairline); border-radius: var(--r-button); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.facts div { display: grid; gap: .1rem; min-width: 6.5rem; padding: .6rem .9rem; background: var(--panel-glass); border: var(--hairline); border-radius: var(--r-button); }
 .facts dt { order: 2; font: 500 .8rem var(--sans); color: var(--muted); }
 .facts dd { margin: 0; font: 600 1.9rem/1 var(--display); color: var(--head); }
 .cold-open .signin {
@@ -118,7 +118,7 @@ nav .theme-toggle:hover:enabled { background: var(--fill-hover); }
 :root:not(.theme-light) .pixel-field { opacity: .8; }
 
 /* Panels */
-.panel { background: var(--panel-glass); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: var(--hairline); border-radius: var(--r-card); padding: clamp(.9rem, 1.6vw, 1.3rem); box-shadow: var(--shadow-soft); min-width: 0; }
+.panel { background: var(--panel-glass); border: var(--hairline); border-radius: var(--r-card); padding: clamp(.9rem, 1.6vw, 1.3rem); box-shadow: var(--shadow-soft); min-width: 0; }
 .signin h2 { font-size: clamp(2.2rem, 4vw, 3rem); }
 .signin p, .muted { color: var(--muted); }
 .signin form, .answer { display: grid; gap: .75rem; }
@@ -178,7 +178,7 @@ td ul { max-height: 9rem; overflow-y: auto; margin: .35rem 0; padding-inline-sta
 
 /* Challenges */
 .vault { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; background: var(--raised); border: var(--hairline); border-radius: var(--r-card); padding: .4rem; width: min(100%, 30rem); margin-block: .6rem; }
-.tile { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: var(--r-chip); background: var(--lake) url(/posters/puzzle/office-cast.jpg) no-repeat; background-size: 300% 300%; transition: transform .25s ease, background-position .25s ease; }
+.tile { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: var(--r-chip); background: var(--lake) url(/posters/puzzle/office-cast.webp) no-repeat; background-size: 300% 300%; transition: transform .25s ease, background-position .25s ease; }
 .tile small { position: absolute; right: .25rem; bottom: .2rem; padding: 0 .3rem; background: var(--card); border-radius: var(--r-chip); color: var(--ink); font: 500 .75rem/1.4 var(--mono); }
 .tile.blank { background: var(--inset); border: 1px dashed var(--line); }
 .tile:not(.blank) { cursor: grab; touch-action: none; }
@@ -410,11 +410,10 @@ select:hover:enabled { background: var(--overlay); }
 .circuit-diagram .wire { transition: stroke .3s; }
 .circuit-diagram .wire.hot { stroke: var(--current); stroke-width: 3; stroke-dasharray: 6 4; animation: flow .9s linear infinite; }
 
-/* Parallax: painting layers drift at different speeds and lean away from the pointer.
-   Uses the translate property so it adds to any transform a layer already has. */
-.hero { translate: calc(var(--mx, 0) * 4px) calc(var(--scroll, 0) * -.06px); transition: translate .12s linear; }
-.stage > * { translate: calc(var(--mx, 0) * -5px) calc(var(--my, 0) * -3px); transition: translate .15s linear; }
-.section-title .banner { translate: 0 calc(var(--scroll, 0) * .08px); }
+/* Parallax: painting layers drift at different speeds and lean away from the pointer (hunt.js sets their
+   translate property, so it adds to any transform a layer already has). */
+.hero { transition: translate .12s linear; }
+.stage > * { transition: translate .15s linear; }
 
 @media (prefers-reduced-motion: reduce) {
   .rec i, .stage-body, .notice, .feedback, .passage, .numbered-options li, details[open] > :not(summary), .toast, .toast.leaving,
