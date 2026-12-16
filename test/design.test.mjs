@@ -55,14 +55,14 @@ test('raw colours appear only in the palette', () => {
 });
 
 test('corners come from the radius scale', () => {
-  const allowed = /^((0|50%|var\(--r-(chip|button|card|surface|pill)\))\s*)+$/;
+  const allowed = /^((0|50%|var\(--r-(chip|button|card|glass|surface|pill)\))\s*)+$/;
   for (const file of cssFiles('app')) {
     for (const value of declarations(read(file), 'border-radius')) assert.match(value, allowed, `${file}: border-radius ${value}`);
   }
 });
 
 test('shadows come from the palette tokens or are zero-blur inset rings', () => {
-  const allowed = /^(none|var\(--shadow-(soft|lift|hard)\)|inset 0 0 0 [\d.]+px var\(--[\w-]+\))$/;
+  const allowed = /^(none|var\(--shadow-(soft|lift|hard|glass)\)|inset 0 0 0 [\d.]+px var\(--[\w-]+\))$/;
   for (const file of cssFiles('app').filter(file => !file.endsWith('palette.css'))) {
     for (const value of declarations(read(file), 'box-shadow')) assert.match(value, allowed, `${file}: box-shadow ${value}`);
   }
