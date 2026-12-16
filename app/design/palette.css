@@ -202,6 +202,7 @@
   --clue-edge: var(--poster-ochre);
   --panel-glass: rgba(255, 255, 255, .86);
   --glass-edge: rgba(254, 255, 252, .7);
+  --title-glass: rgba(255, 255, 255, .5); /* frosted plate under the light-mode title */
   --shadow-soft: 0 2px 6px rgba(0, 0, 0, .08);
   --shadow-lift: 0 12px 32px rgba(23, 23, 23, .12);
 }
