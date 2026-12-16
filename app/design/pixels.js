@@ -175,8 +175,8 @@ const flowers = [
 ];
 const props = [
   ['clip', 40, 140, 5, .2], ['note', 1500, 110, 6, 1.1], ['mug', 1470, 420, 6, .6], ['stapler', 30, 470, 5, 1.6],
-  ['pencil', 1380, 260, 6, 2], ['heart', 70, 330, 5, .9], ['clip', 1540, 640, 5, 1.3], ['note', 60, 640, 6, .4],
-  ['pencil', 640, 40, 5, 1.5], ['heart', 1050, 60, 5, .1], ['clip', 330, 70, 4, 2.2], ['mug', 1210, 120, 5, 1.8]
+  ['pencil', 1380, 260, 6, 2], ['clip', 1540, 640, 5, 1.3], ['note', 60, 640, 6, .4],
+  ['pencil', 640, 40, 5, 1.5], ['clip', 330, 70, 4, 2.2], ['mug', 1210, 120, 5, 1.8]
 ];
 
 // Login: the title owns the top-left band, so desk props stay on the right and hearts, sparkles and

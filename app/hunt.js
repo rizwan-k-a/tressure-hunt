@@ -234,7 +234,7 @@ export default function Hunt({ mode }) {
       {message && !(mode === 'team' && team) && <p className={`notice ${message.error ? 'error' : ''}`} role="status">{message.text}</p>}
       {!data && !networkError && <p className="notice" role="status">Connecting to the office intranet…</p>}
       {data && (admin && mode === 'leaderboard' ? <>
-        <div className="section-title"><p className="eyebrow">Coordinator only. Refreshes every 3 seconds.</p><h1>Round {data.round} leaderboard</h1>
+        <div className="section-title"><h1>Round {data.round} leaderboard</h1>
           <Scene variant="boardroom" className="banner" /></div>
         <Standings data={data} now={now} expanded />
       </> : admin && mode === 'admin' ? <Admin data={data} now={now} busy={busy} send={send} />
@@ -275,7 +275,7 @@ function Login({ mode, desks = [], round = 1, busy, send, onSet, onPick }) {
         <dl className="facts">
           <div><dt>Case files</dt><dd>13</dd></div>
           <div><dt>Minutes</dt><dd>90</dd></div>
-          <div><dt>Desks open</dt><dd>{free}/{desks.length || 16}</dd></div>
+          <div><dt>Desks open</dt><dd>{free}/{desks.length || 36}</dd></div>
         </dl>
       </section>
       {mode === 'team' ? <section className="panel signin">
@@ -300,10 +300,8 @@ function Login({ mode, desks = [], round = 1, busy, send, onSet, onPick }) {
             : <label>Your team name<input name="teamName" autoComplete="off" required minLength={2} maxLength={40} placeholder="Paper Tigers" /></label>}
           <button disabled={busy || !desk || (needsSet && !set)} className="primary">{busy ? 'Checking…' : 'Clock in'}</button>
         </form>
-        <p className="muted small">Running the event? <a href="/admin">Coordinator sign-in</a></p>
       </section> : <section className="panel signin">
         <h2>Coordinator sign-in</h2>
-        <p>Use the coordinator username and password.</p>
         <form onSubmit={event => {
           event.preventDefault();
           const fields = new FormData(event.currentTarget);
@@ -322,7 +320,7 @@ function Standings({ data, now, expanded = false }) {
   const winner = data.leaderboard.find(row => row.id === data.winner);
   const clock = row => timecode(row.running ? row.elapsed + (now - data.now) : row.elapsed);
   return <section className="panel standings">
-    <p className="eyebrow"><span className="live" /> Live, coordinator only</p>
+    <p className="eyebrow"><span className="live" /> Live</p>
     <h2>{expanded ? 'Every desk, ranked' : 'Standings'}</h2>
     {winner && <p className="notice"><strong>Fastest solved sentence so far:</strong> {winner.name}</p>}
     {!data.leaderboard.length && <div className="empty">
@@ -718,8 +716,8 @@ function Sentence({ team, now, anchorSlots, busy, send }) {
 
 function Admin({ data, now, busy, send }) {
   return <>
-    <div className="section-title"><p className="eyebrow">Coordinator only</p><h1>Round {data.round} console</h1>
-      <div className="team-meta">{tag(`${data.leaderboard.length} of ${data.teams.length} desks clocked in`, 'gold')}<a href="/leaderboard">Open the leaderboard</a></div>
+    <div className="section-title"><h1>Round {data.round} console</h1>
+      <div className="team-meta">{tag(`${data.leaderboard.length} of ${data.teams.length} desks clocked in`, 'gold')}</div>
     </div>
     <Standings data={data} now={now} expanded />
     {data.demo && <DemoPlay demo={data.demo} />}
