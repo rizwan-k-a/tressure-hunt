@@ -67,6 +67,8 @@ export default function Hunt({ mode }) {
   const visibility = useRef(null);
   const ticking = useRef(false);
   ticking.current = Boolean(team || data?.teams);
+  const startedAt = useRef(null);
+  startedAt.current = team?.startedAt ?? null;
 
   function apply(next) {
     offset.current = next.now - Date.now();
@@ -96,12 +98,14 @@ export default function Hunt({ mode }) {
     refresh(true);
     const poll = setInterval(refresh, 3000);
     // The clock re-renders the page, so it ticks only where a clock is on screen (a team desk or the console).
-    // It fires just after each whole second of server time, so one render per second keeps the display exact.
+    // At a team desk it fires just after each whole second of that team's clock, so one render per second
+    // keeps the display exact; the console (many teams, many start times) keeps the half-second tick.
     let clock = 0;
     const tick = () => {
       const at = Date.now() + offset.current;
       if (ticking.current) setNow(at);
-      clock = setTimeout(tick, 1000 - (at % 1000) + 8);
+      const start = startedAt.current;
+      clock = setTimeout(tick, start == null ? 500 : 1000 - (((at - start) % 1000) + 1000) % 1000 + 8);
     };
     tick();
     return () => { clearInterval(poll); clearTimeout(clock); ++request.current; };
@@ -167,6 +171,7 @@ export default function Hunt({ mode }) {
   // Parallax: scroll depth and pointer position nudge a few layers at different speeds.
   // Writes go straight to those layers' translate, never to a variable on <html>: a variable on the root
   // makes the browser restyle the whole page on every pointer move.
+  const shift = useRef(null);
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let frame = 0;
@@ -183,8 +188,11 @@ export default function Hunt({ mode }) {
     const onPointer = event => { mx = event.clientX / innerWidth * 2 - 1; my = event.clientY / innerHeight * 2 - 1; queue(); };
     addEventListener('scroll', queue, { passive: true });
     addEventListener('pointermove', onPointer, { passive: true });
-    return () => { removeEventListener('scroll', queue); removeEventListener('pointermove', onPointer); cancelAnimationFrame(frame); };
+    shift.current = queue;
+    return () => { removeEventListener('scroll', queue); removeEventListener('pointermove', onPointer); cancelAnimationFrame(frame); shift.current = null; };
   }, []);
+  // A new case file mounts new layers: give them the current offset straight away instead of on the next move.
+  useEffect(() => { shift.current?.(); }, [team?.stage]);
   // Notifications: a card slides in at the bottom right when a heart is spent, a clue opens or a case file closes.
   const [toasts, setToasts] = useState([]);
   const seen = useRef(null);
@@ -243,7 +251,7 @@ export default function Hunt({ mode }) {
       <span className="timecode" aria-hidden="true">/{num(data?.round ?? 1)}</span>
     </div></footer>
     <div className="toasts" aria-live="polite">{toasts.map(item =>
-      <div key={item.id} className={`toast ${item.leaving ? 'leaving' : ''}`} role="status">
+      <div key={item.id} className={`toast ${item.leaving ? 'leaving' : ''}`}>
         <span className="toast__icon" aria-hidden="true">{item.icon}</span>
         <div><strong>{item.title}</strong><p>{item.text}</p></div>
         <small>now</small>
@@ -346,6 +354,7 @@ function Team({ data, now, busy, send, message }) {
   const left = team.deadline - now;
   const ended = team.status === 'withdrawn' || team.status === 'timeout';
   return <>
+    <h1 className="sr-only">{team.teamName ?? team.name}</h1>
     <header className="hud panel">
     <div className="hud__id" role="group" aria-label="Your desk">
       <div className="chyron"><strong>{team.teamName ?? team.name}</strong><span>{team.name}’s desk, {team.set ? setLabel(team.set) : 'question set not chosen yet'}, Round {data.round}</span></div>
@@ -390,7 +399,7 @@ function Team({ data, now, busy, send, message }) {
           <Scene variant={sceneFor(team.finishedAt ? 14 : team.stage)} className="stage-scene" />
         </div>
         {team.finishedAt ? <div className="finish"><strong>Sentence verified. Round {data.round} is closed for your desk.</strong>
-          <img className="finish__cast" src="/posters/puzzle/office-cast.webp" alt="" width="1000" height="1000" loading="lazy" decoding="async" />
+          <img className="finish__cast" src="/posters/puzzle/office-cast-600.webp" alt="" width="600" height="600" loading="lazy" decoding="async" />
           <p className="final-time">{clockTime}</p>
           <p>Your time, from clocking in to collecting all 13 words. The coordinator has the full leaderboard.</p></div>
           : ended ? <div className="finish"><strong>{team.status === 'timeout' ? 'Time is up. The 90 minutes are over.'
