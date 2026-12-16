@@ -192,7 +192,7 @@ export default function Hunt({ mode }) {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     setToasts(list => [...list.slice(-2), { id, icon, title, text }]);
     setTimeout(() => setToasts(list => list.map(item => item.id === id ? { ...item, leaving: true } : item)), 4800);
-    setTimeout(() => setToasts(list => list.filter(item => item.id !== id)), 5400);
+    setTimeout(() => setToasts(list => list.filter(item => item.id !== id)), 5100);
   }
   useEffect(() => {
     if (!team) { seen.current = null; return; }

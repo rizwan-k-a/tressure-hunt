@@ -33,10 +33,11 @@ button {
   color: var(--head);
   font-weight: 500;
   cursor: pointer;
-  transition: background .18s, border-color .18s, color .18s, transform .18s;
+  transition: background .18s ease, border-color .18s ease, color .18s ease, transform .16s var(--ease-out);
 }
 button:hover:enabled { background: var(--raised); }
-button:active:enabled { transform: translateY(1px); }
+/* Press feedback: a slight shrink tells the player the tap landed. */
+button:active:enabled { transform: scale(.97); }
 button:disabled, input:disabled, select:disabled { opacity: .45; cursor: not-allowed; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 label { display: grid; gap: .3rem; font-size: .95rem; font-weight: 500; }
@@ -368,9 +369,9 @@ legend { font: 400 1.05rem var(--display); letter-spacing: -.01em; padding-inlin
   border-radius: var(--r-card);
   box-shadow: var(--shadow-lift);
   pointer-events: auto;
-  animation: toast-in .7s cubic-bezier(.22, 1, .36, 1) both;
+  animation: toast-in .45s var(--ease-out) both;
 }
-.toast.leaving { animation: toast-out .6s ease-in both; }
+.toast.leaving { animation: toast-out .3s var(--ease-out) both; } /* exit quicker than entry, never ease-in */
 .toast__icon { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border: var(--hairline); border-radius: var(--r-button); background: var(--card); color: var(--danger); font-size: 1rem; }
 .toast strong { display: block; font: 500 .88rem/1.3 var(--sans); color: var(--head); }
 .toast p { margin: .1rem 0 0; font-size: .84rem; line-height: 1.4; color: var(--body); }
@@ -400,9 +401,12 @@ details[open] > :not(summary) { animation: drop .25s ease-out; }
 select { cursor: pointer; }
 select:hover:enabled { background: var(--overlay); }
 .gate { transition: transform .15s; }
-.gate:has(select:focus-visible), .gate:hover { transform: translateY(-1px); }
+.gate:has(select:focus-visible) { transform: translateY(-1px); }
+/* Hover lifts only where there is a real pointer: on touch, a tap would leave them stuck up. */
+@media (hover: hover) and (pointer: fine) {
+  .gate:hover { transform: translateY(-1px); }
+  }
 .word[draggable="true"] { cursor: grab; transition: transform .15s; }
-.word[draggable="true"]:hover { transform: translateY(-2px); }
 .circuit-diagram .gate-box { transform-box: fill-box; transform-origin: center; transition: fill .25s, stroke .25s; }
 .circuit-diagram .gate-box.set { animation: pop .3s ease-out; }
 .circuit-diagram .bulb circle, .circuit-diagram .bulb rect { transition: fill .35s, stroke .35s; }
