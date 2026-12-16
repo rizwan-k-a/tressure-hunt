@@ -24,7 +24,10 @@ export function ParticleText({ text, className = '' }) {
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       const style = getComputedStyle(el);
       const family = style.getPropertyValue('--particle-font').trim() || 'sans-serif';
-      const stops = ['--dot-1', '--dot-2', '--dot-3', '--dot-4'].map(name => style.getPropertyValue(name).trim() || '#888');
+      const stops = ['--title-dot-1', '--title-dot-2', '--title-dot-3', '--title-dot-4'].map(name => style.getPropertyValue(name).trim() || '#888');
+      // Light sky: deeper colours, fuller dots and a 1px shadow so the title reads; dark sky keeps the bright, airy dots.
+      const shadow = style.getPropertyValue('--title-dot-shadow').trim();
+      const fill = parseFloat(style.getPropertyValue('--title-dot-fill')) || .62;
       // Fit the text to the canvas, then sample it on a grid.
       const probe = document.createElement('canvas').getContext('2d');
       let size = height * .92;
@@ -52,14 +55,19 @@ export function ParticleText({ text, className = '' }) {
           }
         }
       }
-      return { width, height, step, gradient };
+      return { width, height, step, gradient, shadow: shadow && shadow !== 'transparent' ? shadow : '', fill };
     }
 
     let view = null;
     function draw() {
       if (!alive) return;
-      const { width, height, step, gradient } = view;
+      const { width, height, step, gradient, shadow, fill } = view;
+      const size = step * fill;
       ctx.clearRect(0, 0, width, height);
+      if (shadow) {
+        ctx.fillStyle = shadow;
+        for (const d of dots) ctx.fillRect(d.x + 1, d.y + 1, size, size);
+      }
       ctx.fillStyle = gradient;
       let moving = false;
       const radius = step * 7;
@@ -77,7 +85,7 @@ export function ParticleText({ text, className = '' }) {
         d.x += d.vx;
         d.y += d.vy;
         if (Math.abs(d.vx) + Math.abs(d.vy) > .02 || Math.abs(d.hx - d.x) > .3) moving = true;
-        ctx.fillRect(d.x, d.y, step * .62, step * .62);
+        ctx.fillRect(d.x, d.y, size, size);
       }
       if (moving && !still) frame = requestAnimationFrame(draw);
       else frame = 0;
