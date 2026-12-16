@@ -15,8 +15,10 @@ body {
   -webkit-font-smoothing: antialiased;
   transition: background .4s ease, color .4s ease;
 }
-/* main fills the first screen, so the footer never jumps when the game data arrives (no layout shift). */
-main { flex: 1; width: 100%; min-height: 100svh; padding-bottom: 3rem; }
+/* main fills the first screen less the header and footer, so the login page and footer fit one screen
+   and the footer never jumps when the game data arrives (no layout shift). */
+main { flex: 1; width: 100%; min-height: calc(100svh - var(--chrome-h)); padding-bottom: 1rem; }
+:root { --chrome-h: 9.5rem; }
 a { color: inherit; text-decoration-color: var(--line); text-underline-offset: .22em; transition: text-decoration-color .15s, color .15s; }
 a:hover { text-decoration-color: var(--accent); }
 button, input, select { font: inherit; color: var(--ink); letter-spacing: inherit; }
@@ -81,9 +83,9 @@ nav .theme-toggle:hover:enabled { background: var(--toggle-bg); filter: brightne
 .timecode { font: 500 1rem/1.4 var(--mono); }
 
 /* Login: the particle title and the glass sign-in card float over the chroma waves. */
-.cold-open { position: relative; display: flex; align-items: center; min-height: calc(100svh - 6.2rem); margin-bottom: -1rem; color: var(--head); }
-.entry { position: relative; display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(1.5rem, 4vw, 4rem); align-items: center; width: 100%; padding-block: clamp(1rem, 4vh, 2.5rem); }
-.particle-text { display: block; width: 100%; height: clamp(5.5rem, 13vw, 11rem); margin: 0 0 .8rem; touch-action: pan-y; }
+.cold-open { position: relative; display: flex; align-items: center; min-height: calc(100svh - var(--chrome-h) - 1rem); color: var(--head); }
+.entry { position: relative; display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(1.5rem, 4vw, 4rem); align-items: center; width: 100%; padding-block: clamp(.25rem, 1.5vh, 1rem); }
+.particle-text { display: block; width: 100%; height: clamp(4.5rem, min(13vw, 17vh), 11rem); margin: 0 0 .8rem; touch-action: pan-y; }
 /* Light sky: the bright title dots sit on a frosted glass plate so they read against the lavender waves.
    Dark sky needs no plate: the plate is transparent there. */
 .title-glass { margin: 0 0 .8rem; border-radius: var(--r-card); }
@@ -262,12 +264,12 @@ legend { font: 400 1.05rem var(--display); letter-spacing: -.01em; padding-inlin
 
 /* Footer: a quiet colophon */
 .footer { color: var(--muted); border-top: var(--hairline); }
-.footer .wrap { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 2rem; padding-block: 1.6rem; }
+.footer .wrap { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .6rem 2rem; padding-block: .9rem; }
 .credits { display: flex; flex-wrap: wrap; gap: .8rem 2.4rem; margin: 0; }
 .credits div { font: 400 .82rem/1.4 var(--sans); }
 .credits dt { font-weight: 500; color: var(--ink); }
 .credits dd { margin: 0; }
-.footer .timecode { font: 400 1.8rem/1 var(--display); letter-spacing: 0; color: var(--head); }
+.footer .timecode { font: 400 1.5rem/1 var(--display); letter-spacing: 0; color: var(--head); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
 @media (max-width: 730px) {
