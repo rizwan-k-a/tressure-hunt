@@ -1,5 +1,6 @@
 /* Pixel journal tokens. The only file allowed to hold raw colour values. See DESIGN.md. */
 :root {
+  --ease-out: cubic-bezier(.23, 1, .32, 1); /* strong ease-out for presses, entries and exits */
   color-scheme: dark;
 
   /* Journal palette (Set 1, light pages) */

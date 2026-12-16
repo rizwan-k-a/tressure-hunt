@@ -140,13 +140,29 @@ export const sprites = {
 };
 
 // H cells take the sprite's tint, so one heart or sparkle can come in any of the title's colours.
+// Each sprite is drawn as one path per colour (runs of same-colour cells merged), not one <rect> per cell:
+// the field animates, and a few hundred paths repaint far faster than a few thousand rects.
+const shapes = {};
+function outline(name) {
+  if (shapes[name]) return shapes[name];
+  const paths = {};
+  sprites[name].forEach((row, j) => {
+    for (let i = 0; i < row.length;) {
+      const cell = row[i];
+      let run = 1;
+      while (row[i + run] === cell) run++;
+      if (cell !== '.') paths[cell] = `${paths[cell] ?? ''}M${i} ${j}h${run + .02}v1.02h-${run + .02}z`;
+      i += run;
+    }
+  });
+  return (shapes[name] = Object.entries(paths));
+}
+
 export function Sprite({ name, x, y, size = 6, className = '', delay = 0, tint = 'var(--px-red)' }) {
-  const rows = sprites[name];
   const fill = cell => cell === 'H' ? tint : ink[cell];
   return <g className={`px-sprite px-sprite--${name} ${className}`} transform={`translate(${x} ${y}) scale(${size})`}
     style={{ animationDelay: `${delay}s` }}>
-    {rows.flatMap((row, j) => [...row].map((cell, i) => cell === '.' ? null
-      : <rect key={`${i}-${j}`} x={i} y={j} width="1.02" height="1.02" fill={fill(cell)} />))}
+    {outline(name).map(([cell, d]) => <path key={cell} d={d} fill={fill(cell)} />)}
   </g>;
 }
 

@@ -50,14 +50,18 @@ export function SandChart({ bars, caption, unit }) {
       start = performance.now();
     }
 
+    // Theme colours are read once (and again when the theme changes), not on every frame.
+    let colours = null;
+    function readColours() {
+      colours = {
+        sand: css(el, '--sand', '#E3A646'), sandDark: css(el, '--sand-dark', '#C9653D'), glass: css(el, '--line', '#DEE2DE'),
+        text: css(el, '--head', '#2C2C2C'), muted: css(el, '--muted', '#646464'), font: css(el, '--font-pixel', '') || 'monospace'
+      };
+    }
+    readColours();
     function draw(now) {
       const { width, height, gap, tube, top, bottom, grain } = layout;
-      const sand = css(el, '--sand', '#E3A646');
-      const sandDark = css(el, '--sand-dark', '#C9653D');
-      const glass = css(el, '--line', '#DEE2DE');
-      const text = css(el, '--head', '#2C2C2C');
-      const muted = css(el, '--muted', '#646464');
-      const font = css(el, '--font-pixel', '') || 'monospace';
+      const { sand, sandDark, glass, text, muted, font } = colours;
       ctx.clearRect(0, 0, width, height);
       const t = still ? Infinity : now - start;
       let settled = true;
@@ -101,7 +105,7 @@ export function SandChart({ bars, caption, unit }) {
       cancelAnimationFrame(frame); build(); start -= 1e9; frame = requestAnimationFrame(draw);
     });
     resize.observe(el);
-    const theme = new MutationObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(draw); });
+    const theme = new MutationObserver(() => { readColours(); cancelAnimationFrame(frame); frame = requestAnimationFrame(draw); });
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     return () => { cancelAnimationFrame(frame); resize.disconnect(); theme.disconnect(); };
   }, [JSON.stringify(bars)]); // the game state refreshes every few seconds; pour again only when the data changes
