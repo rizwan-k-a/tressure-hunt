@@ -263,7 +263,7 @@ function Login({ mode, desks = [], round = 1, busy, send, onSet, onPick }) {
   const [desk, setDesk] = useState('');
   const [set, setSet] = useState('');
   const chosen = desks.find(item => item.id === desk);
-  const needsSet = !chosen?.hasSet;
+  const needsSet = !chosen?.registered; // new teams always choose; a rejoining team keeps its set
   const pick = value => { setSet(value); onSet(value); onPick?.(); };
   const free = desks.filter(item => !item.claimed).length;
   return <div className="cold-open">
@@ -752,13 +752,14 @@ function Admin({ data, now, busy, send }) {
 }
 
 // Teams choose their set at clock-in. The coordinator can correct it until the team answers a sheet question.
-// A free desk (no laptop connected) shows "Choose…" by default. The team's saved set is untouched, so a
-// team that rejoins that desk carries on with the set it had.
+// A desk with no team shows "Choose…": the next team picks its own set at clock-in. A team that has
+// clocked in shows the set it chose (and keeps it when it rejoins).
 function SheetPicker({ team, busy, send }) {
   const locked = team.done.some(n => n >= 2 && n <= 12 && n !== 7);
-  const shown = team.claimed ? team.set ?? '' : '';
+  const empty = team.teamName === null;
+  const shown = empty ? '' : team.set ?? '';
   return <label className="sheet">Question set
-    <select value={shown} disabled={busy || locked} onChange={event => event.target.value && send('set-sheet', event.target.value, team.id)}>
+    <select value={shown} disabled={busy || locked || empty} onChange={event => event.target.value && send('set-sheet', event.target.value, team.id)}>
       {!shown && <option value="">Choose…</option>}
       <option value="A">Set 1</option><option value="B">Set 2</option>
     </select></label>;
