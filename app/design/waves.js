@@ -17,7 +17,7 @@ void main() {
   float v2 = 0.5 + 0.5 * sin(w * 2.3 - t * 0.15 + p.x * 0.8);
   float m = clamp(v * 0.65 + v2 * 0.35, 0.0, 1.0);
   vec3 col = m < 0.33 ? mix(c0, c1, m / 0.33) : m < 0.66 ? mix(c1, c2, (m - 0.33) / 0.33) : mix(c2, c3, (m - 0.66) / 0.34);
-  col += (h(gl_FragCoord.xy + fract(t)) - 0.5) * 0.08;
+  col += (h(gl_FragCoord.xy + fract(t)) - 0.5) * 0.035;
   gl_FragColor = vec4(col, 1.0);
 }`;
 

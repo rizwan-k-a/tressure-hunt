@@ -48,9 +48,23 @@
   --wave-night-3: #6B4FC8;
   --wave-night-4: #EDE6FF;
   --wave-day-1: #F3EFFF;
-  --wave-day-2: #D6C8F7;
-  --wave-day-3: #9C82E2;
+  --wave-day-2: #E1D8F8;
+  --wave-day-3: #BBAEE9;
   --wave-day-4: #FFFFFF;
+
+  /* Scranton Scattered core palette (Rizu, Dec 16): plum nav, plum and cyan title, pink and lavender pixels */
+  --midnight-plum: #211A35;
+  --deep-plum: #29233B;
+  --lavender: #A99AE2;
+  --pixel-pink: #EF6B9A;
+  --pixel-cyan: #42A9D1;
+  --soft-white: #F8F5FC;
+  --nav-bg: var(--midnight-plum);
+  --nav-ink: var(--soft-white);
+  --nav-hover: rgba(248, 245, 252, .12);
+  --nav-edge: rgba(248, 245, 252, .14);
+  --toggle-bg: var(--lavender);
+  --toggle-ink: var(--deep-plum);
 
   /* Particle title sweep: green, blue, pink, purple */
   --dot-green: #2EE59D;
@@ -154,6 +168,7 @@
   --r-chip: 4px;
   --r-button: 8px;
   --r-card: 14px;
+  --r-glass: 20px; /* the Round 1 frosted plate (Rizu's spec) */
   --r-surface: 24px;
   --r-pill: 50px;
 
@@ -180,10 +195,13 @@
   --wave-3: var(--wave-day-3);
   --wave-4: var(--wave-day-4);
   --on-painting: var(--graphite);
-  --title-dot-1: var(--dot-day-1);
-  --title-dot-2: var(--dot-day-2);
-  --title-dot-3: var(--dot-day-3);
-  --title-dot-4: var(--dot-day-4);
+  /* Light title: ROUND in deep plum, the number in cyan; pink and lavender stay for the pixel accents. */
+  --title-word: var(--deep-plum);
+  --title-num: var(--pixel-cyan);
+  --dot-1: var(--pixel-cyan);
+  --dot-2: var(--pixel-pink);
+  --dot-3: var(--lavender);
+  --dot-4: var(--pixel-pink);
 
   --canvas: var(--parchment);
   --card: var(--paper-white);
@@ -211,7 +229,10 @@
   --clue-edge: var(--poster-ochre);
   --panel-glass: rgba(255, 255, 255, .86);
   --glass-edge: rgba(254, 255, 252, .7);
-  --title-glass: rgba(254, 255, 252, .28); /* frosted plate under the light-mode title, kept dim */
+  /* Frosted lavender-tinted plate under the light-mode title */
+  --title-glass: rgba(255, 255, 255, .28);
+  --title-glass-edge: rgba(255, 255, 255, .55);
+  --shadow-glass: 0 8px 32px rgba(39, 25, 70, .10), inset 0 1px 0 rgba(255, 255, 255, .6);
   --shadow-soft: 0 2px 6px rgba(0, 0, 0, .08);
   --shadow-lift: 0 12px 32px rgba(23, 23, 23, .12);
 }

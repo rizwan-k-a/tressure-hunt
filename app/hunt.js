@@ -234,7 +234,7 @@ export default function Hunt({ mode }) {
       {message && !(mode === 'team' && team) && <p className={`notice ${message.error ? 'error' : ''}`} role="status">{message.text}</p>}
       {!data && !networkError && <p className="notice" role="status">Connecting to the office intranet…</p>}
       {data && (admin && mode === 'leaderboard' ? <>
-        <div className="section-title"><p className="eyebrow">Coordinator only. Refreshes every 3 seconds.</p><h1>Round {data.round} leaderboard</h1>
+        <div className="section-title"><h1>Round {data.round} leaderboard</h1>
           <Scene variant="boardroom" className="banner" /></div>
         <Standings data={data} now={now} expanded />
       </> : admin && mode === 'admin' ? <Admin data={data} now={now} busy={busy} send={send} />
@@ -275,7 +275,7 @@ function Login({ mode, desks = [], round = 1, busy, send, onSet, onPick }) {
         <dl className="facts">
           <div><dt>Case files</dt><dd>13</dd></div>
           <div><dt>Minutes</dt><dd>90</dd></div>
-          <div><dt>Desks open</dt><dd>{free}/{desks.length || 16}</dd></div>
+          <div><dt>Desks open</dt><dd>{free}/{desks.length || 36}</dd></div>
         </dl>
       </section>
       {mode === 'team' ? <section className="panel signin">
@@ -300,10 +300,8 @@ function Login({ mode, desks = [], round = 1, busy, send, onSet, onPick }) {
             : <label>Your team name<input name="teamName" autoComplete="off" required minLength={2} maxLength={40} placeholder="Paper Tigers" /></label>}
           <button disabled={busy || !desk || (needsSet && !set)} className="primary">{busy ? 'Checking…' : 'Clock in'}</button>
         </form>
-        <p className="muted small">Running the event? <a href="/admin">Coordinator sign-in</a></p>
       </section> : <section className="panel signin">
         <h2>Coordinator sign-in</h2>
-        <p>Use the coordinator username and password.</p>
         <form onSubmit={event => {
           event.preventDefault();
           const fields = new FormData(event.currentTarget);
@@ -322,7 +320,7 @@ function Standings({ data, now, expanded = false }) {
   const winner = data.leaderboard.find(row => row.id === data.winner);
   const clock = row => timecode(row.running ? row.elapsed + (now - data.now) : row.elapsed);
   return <section className="panel standings">
-    <p className="eyebrow"><span className="live" /> Live, coordinator only</p>
+    <p className="eyebrow"><span className="live" /> Live</p>
     <h2>{expanded ? 'Every desk, ranked' : 'Standings'}</h2>
     {winner && <p className="notice"><strong>Fastest solved sentence so far:</strong> {winner.name}</p>}
     {!data.leaderboard.length && <div className="empty">
@@ -718,23 +716,26 @@ function Sentence({ team, now, anchorSlots, busy, send }) {
 
 function Admin({ data, now, busy, send }) {
   return <>
-    <div className="section-title"><p className="eyebrow">Coordinator only</p><h1>Round {data.round} console</h1>
-      <div className="team-meta">{tag(`${data.leaderboard.length} of ${data.teams.length} desks clocked in`, 'gold')}<a href="/leaderboard">Open the leaderboard</a></div>
+    <div className="section-title"><h1>Round {data.round} console</h1>
+      <div className="team-meta">{tag(`${data.leaderboard.length} of ${data.teams.length} desks clocked in`, 'gold')}</div>
     </div>
     <Standings data={data} now={now} expanded />
     {data.demo && <DemoPlay demo={data.demo} />}
     <section className="panel"><h2>Desk monitor</h2><div className="scroll">
-      <table><thead><tr><th>Desk / set</th><th>Progress / clock</th><th>Hearts / wrong</th><th>Tab switches</th><th>Coordinator action</th></tr></thead>
+      <table><thead><tr><th>Desk / set</th><th>Progress / clock</th><th>Hearts, clues, wrong</th><th>Tab switches</th><th>Coordinator action</th></tr></thead>
         <tbody>{data.teams.map(t => {
           const completed = t.done.length;
           return <tr key={t.id}>
-            <th>{t.teamName ?? '—'}<br /><small>{t.name}, {t.claimed ? 'laptop connected' : 'desk free'}</small>
+            <th>{t.teamName ?? t.name}<br /><small>{t.teamName ? `${t.name}, ` : ''}{t.claimed ? 'laptop connected' : 'desk free'}</small>
               <SheetPicker team={t} busy={busy} send={send} /></th>
             <td>{completed}/13 · <span className="clock">{t.startedAt === null ? 'not started' : timecode(clockOf(t, now))}</span>
               <br /><small>{t.startedAt === null ? '' : t.status === 'running' && !t.set ? 'Needs a question set'
                 : t.status === 'running' ? `On challenge ${t.stage === 14 ? 'sentence' : num(t.stage)}`
                 : t.cancelledBy ? 'Cancelled by coordinator' : statusText[t.status]}</small></td>
-            <td>{t.hearts} / {t.totalWrong}
+            <td><span className="hearts" role="img" aria-label={`${t.hearts} of 3 hearts left`}>{'♥'.repeat(t.hearts)}{'♡'.repeat(3 - t.hearts)}</span>
+              <br /><small>{t.cluesUsed} {t.cluesUsed === 1 ? 'clue' : 'clues'} used, {t.totalWrong} wrong</small>
+              {!!t.cluesUsed && <ul className="clue-log">{Object.entries(t.clueLog).map(([n, count]) =>
+                <li key={n}>/{num(Number(n))}: {count} {count === 1 ? 'clue' : 'clues'}</li>)}</ul>}
               {t.until > now && <small className="block">Locked {Math.ceil((t.until - now) / 1000)}s</small>}
               {!!t.attempts.length && <details><summary>Attempts</summary><ul>{[...t.attempts].reverse().map((attempt, i) =>
                 <li key={i}>#{attempt.stage} {attempt.kind}: {attempt.correct ? 'correct' : 'wrong'} · {new Date(attempt.at).toLocaleTimeString()}</li>)}</ul></details>}
@@ -758,9 +759,9 @@ function SheetPicker({ team, busy, send }) {
   const locked = team.done.some(n => n >= 2 && n <= 12 && n !== 7);
   const empty = team.teamName === null;
   const shown = empty ? '' : team.set ?? '';
-  return <label className="sheet">Question set
+  return <label className="sheet"><span className="sr-only">Question set</span>
     <select value={shown} disabled={busy || locked || empty} onChange={event => event.target.value && send('set-sheet', event.target.value, team.id)}>
-      {!shown && <option value="">Choose…</option>}
+      {!shown && <option value="">Set: choose…</option>}
       <option value="A">Set 1</option><option value="B">Set 2</option>
     </select></label>;
 }
