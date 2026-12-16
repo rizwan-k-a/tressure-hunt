@@ -57,11 +57,11 @@
   --dot-blue: #2D9CDB;
   --dot-pink: #E8347A;
   --dot-purple: #9B3FD9;
-  /* Light sky: one violet-to-magenta family for the title (not a rainbow), vivid on the pale glass plate. */
-  --dot-day-1: #6D28D9;
-  --dot-day-2: #8B3BEB;
-  --dot-day-3: #B02AC2;
-  --dot-day-4: #DB2777;
+  /* Light sky: the title takes the site's own light-theme blues (cerulean, signal, lake, twilight ink). */
+  --dot-day-1: var(--cerulean);
+  --dot-day-2: var(--signal);
+  --dot-day-3: var(--lake);
+  --dot-day-4: var(--twilight);
   /* Poster 3 (conference room, ochre blinds): the clue cards and counting steps */
   --poster-black: #1B1B1B;
   --poster-navy: #1F4A85;
@@ -211,7 +211,7 @@
   --clue-edge: var(--poster-ochre);
   --panel-glass: rgba(255, 255, 255, .86);
   --glass-edge: rgba(254, 255, 252, .7);
-  --title-glass: rgba(255, 255, 255, .5); /* frosted plate under the light-mode title */
+  --title-glass: rgba(254, 255, 252, .28); /* frosted plate under the light-mode title, kept dim */
   --shadow-soft: 0 2px 6px rgba(0, 0, 0, .08);
   --shadow-lift: 0 12px 32px rgba(23, 23, 23, .12);
 }
