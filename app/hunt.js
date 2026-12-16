@@ -270,7 +270,7 @@ function Login({ mode, desks = [], round = 1, busy, send, onSet, onPick }) {
     <div className="wrap entry">
       <section className="hero">
         <h1 className="sr-only">Round {round}.</h1>
-        <ParticleText text={`Round ${round}.`} className="hero__title" />
+        <div className="title-glass"><ParticleText text={`Round ${round}.`} className="hero__title" /></div>
         <p className="lede">Crack each case file, pocket the word it hides, and rebuild one secret sentence before time runs out. The clock doesn’t care how your weekend was.</p>
         <dl className="facts">
           <div><dt>Case files</dt><dd>13</dd></div>
