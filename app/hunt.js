@@ -246,7 +246,7 @@ export default function Hunt({ mode }) {
     <footer className="footer"><div className="wrap">
       <dl className="credits">
         <div><dt>Created by</dt><dd>Golden Ticket Division</dd></div>
-        <div><dt>Starring</dt><dd>16 desks and one coordinator</dd></div>
+        <div><dt>Starring</dt><dd>{data?.desks?.length ?? data?.teams?.length ?? 36} desks and one coordinator</dd></div>
       </dl>
       <span className="timecode" aria-hidden="true">/{num(data?.round ?? 1)}</span>
     </div></footer>

@@ -4,7 +4,7 @@ A team treasure-hunt game. Teams complete 13 challenges to collect the words for
 
 ## Round 1
 
-Round 1 rules (16 Office-name desks with no passwords, coordinator username `rzvaishnavi`, coordinator password only after challenge 12, per-team clocks, coordinator-only leaderboard) are in [`docs/CONTEXT.md`](docs/CONTEXT.md) section 7. Where this README differs, section 7 wins.
+Round 1 rules (36 Office-name desks with no passwords, coordinator username `rzvaishnavi`, coordinator password only after challenge 12, per-team clocks, coordinator-only leaderboard) are in [`docs/CONTEXT.md`](docs/CONTEXT.md) section 7. Where this README differs, section 7 wins.
 
 ## In short
 

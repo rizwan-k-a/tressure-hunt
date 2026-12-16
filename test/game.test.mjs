@@ -291,15 +291,15 @@ test('the round lasts 90 minutes; teams can withdraw; the coordinator can cancel
   assert.equal(game.teams.KEVIN.teamName, 'Again');
 });
 
-test('Round 1 roster has 16 fixed Office desks; the coordinator picks each question set', () => {
-  assert.equal(roster.length, 16);
-  assert.equal(new Set(roster.map(desk => desk.id)).size, 16);
+test('Round 1 roster has 36 fixed Office desks; the coordinator picks each question set', () => {
+  assert.equal(roster.length, 36);
+  assert.equal(new Set(roster.map(desk => desk.id)).size, 36);
   assert.deepEqual(roster.slice(0, 4).map(desk => desk.id), ['MICHAEL', 'DWIGHT', 'JIM', 'PAM']);
   const game = createGame(roster, 0);
   assert.ok(Object.values(game.teams).every(team => team.set === null));
   assert.deepEqual(publicGame(game, 'admin', 0).leaderboard, [], 'nobody is on the board before clocking in');
   assert.equal('leaderboard' in publicGame(game, null, 0), false, 'the leaderboard is coordinator-only');
-  assert.equal(publicGame(game, null, 0).desks.length, 16);
+  assert.equal(publicGame(game, null, 0).desks.length, 36);
 });
 
 test('desk claims: first laptop wins, sign-out or coordinator release frees it, clock never resets', () => {
@@ -462,4 +462,14 @@ test('a new team always chooses its set; a rejoining team keeps it', () => {
   play(game, 'TEAM01', { action: 'release' }, 10);
   assert.equal(play(game, 'TEAM01', { action: 'clock-in', value: 'b' }, 20).status, 200, 'rejoin is not asked for a set');
   assert.equal(team.set, 'A');
+});
+
+test('a game saved with 16 desks gains the new desks without touching the old ones', () => {
+  const game = createGame(roster.slice(0, 16), 0);
+  game.teams.JIM.teamName = 'Kept';
+  upgradeGame(game);
+  assert.equal(Object.keys(game.teams).length, 36);
+  assert.equal(game.teams.JIM.teamName, 'Kept');
+  assert.equal(game.teams.BOB.teamName, null);
+  assert.equal(new Set(Object.values(game.teams).map(team => team.initialBoard.join(','))).size, 36, 'every desk has its own shuffle');
 });
