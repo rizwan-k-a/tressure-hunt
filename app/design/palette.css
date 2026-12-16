@@ -195,6 +195,13 @@
   --wave-3: var(--wave-day-3);
   --wave-4: var(--wave-day-4);
   --on-painting: var(--graphite);
+  /* Light navbar: a soft-white pill with plum text; the Dark toggle flips to midnight plum. */
+  --nav-bg: rgba(248, 245, 252, .9);
+  --nav-ink: var(--deep-plum);
+  --nav-hover: rgba(169, 154, 226, .22);
+  --nav-edge: rgba(169, 154, 226, .45);
+  --toggle-bg: var(--midnight-plum);
+  --toggle-ink: var(--soft-white);
   /* Light title: ROUND in deep plum, the number in cyan; pink and lavender stay for the pixel accents. */
   --title-word: var(--deep-plum);
   --title-num: var(--pixel-cyan);
