@@ -24,7 +24,10 @@ export function ParticleText({ text, className = '' }) {
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       const style = getComputedStyle(el);
       const family = style.getPropertyValue('--particle-font').trim() || 'sans-serif';
-      const stops = ['--dot-1', '--dot-2', '--dot-3', '--dot-4'].map(name => style.getPropertyValue(name).trim() || '#888');
+      const stops = ['--title-dot-1', '--title-dot-2', '--title-dot-3', '--title-dot-4'].map(name => style.getPropertyValue(name).trim() || '#888');
+      // Light sky: deeper colours, fuller dots and a 1px shadow so the title reads; dark sky keeps the bright, airy dots.
+      const shadow = style.getPropertyValue('--title-dot-shadow').trim();
+      const fill = parseFloat(style.getPropertyValue('--title-dot-fill')) || .62;
       // Fit the text to the canvas, then sample it on a grid.
       const probe = document.createElement('canvas').getContext('2d');
       let size = height * .92;
@@ -42,8 +45,17 @@ export function ParticleText({ text, className = '' }) {
       const pixels = o.getImageData(0, 0, off.width, off.height).data;
       const step = Math.max(4, Math.round(size / 26));
       const textWidth = Math.min(width, o.measureText(text).width);
-      const gradient = ctx.createLinearGradient(0, 0, textWidth, 0);
-      stops.forEach((colour, i) => gradient.addColorStop(i / (stops.length - 1), colour));
+      // The colour sweep flows slowly across the title: a strip twice the text wide (green to purple and
+      // back), repeated twice so it can slide by one strip and loop without a seam.
+      const strip = Math.max(1, textWidth) * 2;
+      const cycle = [...stops, ...stops.slice(1, -1).reverse()];
+      const sweep = offset => {
+        const g = ctx.createLinearGradient(-offset, 0, -offset + strip * 2, 0);
+        const n = cycle.length * 2;
+        for (let i = 0; i <= n; i++) g.addColorStop(i / n, cycle[i % cycle.length]);
+        return g;
+      };
+      const gradient = sweep(0);
       dots = [];
       for (let y = 0; y < off.height; y += step) {
         for (let x = 0; x < off.width; x += step) {
@@ -52,16 +64,28 @@ export function ParticleText({ text, className = '' }) {
           }
         }
       }
-      return { width, height, step, gradient };
+      return { width, height, step, gradient, sweep, strip, shadow: shadow && shadow !== 'transparent' ? shadow : '', fill };
     }
 
     let view = null;
-    function draw() {
+    const began = performance.now();
+    let last = 0;
+    function draw(now = performance.now()) {
       if (!alive) return;
-      const { width, height, step, gradient } = view;
+      frame = 0;
+      const { width, height, step, sweep, strip, shadow, fill } = view;
+      // About 30 fps for the colour flow alone; full rate while dots are flying.
+      const settled = dots.every(d => d.settled);
+      if (!still && settled && now - last < 32) { frame = requestAnimationFrame(draw); return; }
+      last = now;
+      const gradient = still ? view.gradient : sweep(((now - began) / 9000 % 1) * strip);
+      const size = step * fill;
       ctx.clearRect(0, 0, width, height);
+      if (shadow) {
+        ctx.fillStyle = shadow;
+        for (const d of dots) ctx.fillRect(d.x + 1, d.y + 1, size, size);
+      }
       ctx.fillStyle = gradient;
-      let moving = false;
       const radius = step * 7;
       for (const d of dots) {
         const dx = d.x - pointer.x;
@@ -76,11 +100,11 @@ export function ParticleText({ text, className = '' }) {
         d.vy = (d.vy + (d.hy - d.y) * .06) * .82;
         d.x += d.vx;
         d.y += d.vy;
-        if (Math.abs(d.vx) + Math.abs(d.vy) > .02 || Math.abs(d.hx - d.x) > .3) moving = true;
-        ctx.fillRect(d.x, d.y, step * .62, step * .62);
+        d.settled = !(Math.abs(d.vx) + Math.abs(d.vy) > .02 || Math.abs(d.hx - d.x) > .3);
+        ctx.fillRect(d.x, d.y, size, size);
       }
-      if (moving && !still) frame = requestAnimationFrame(draw);
-      else frame = 0;
+      // The colours keep flowing (one slow loop every 9 s); reduced motion gets one still frame.
+      if (!still) frame = requestAnimationFrame(draw);
     }
     const wake = () => { if (!frame) frame = requestAnimationFrame(draw); };
     const move = event => {

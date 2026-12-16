@@ -57,6 +57,12 @@
   --dot-blue: #2D9CDB;
   --dot-pink: #E8347A;
   --dot-purple: #9B3FD9;
+  /* Deeper sweep for the "Round 1." title on the light sky, where the bright dots wash out. */
+  --dot-green-deep: #0B8A5A;
+  --dot-blue-deep: #1767B0;
+  --dot-pink-deep: #C2185B;
+  --dot-purple-deep: #6420B0;
+  --dot-shadow-day: rgba(28, 16, 64, .55);
   /* Poster 3 (conference room, ochre blinds): the clue cards and counting steps */
   --poster-black: #1B1B1B;
   --poster-navy: #1F4A85;
@@ -99,6 +105,12 @@
   --dot-2: var(--dot-blue);
   --dot-3: var(--dot-pink);
   --dot-4: var(--dot-purple);
+  --title-dot-1: var(--dot-1);
+  --title-dot-2: var(--dot-2);
+  --title-dot-3: var(--dot-3);
+  --title-dot-4: var(--dot-4);
+  --title-dot-shadow: transparent; /* dark sky: the bright dots stand out on their own */
+  --title-dot-fill: .62;
   --sand: var(--flame);
   --sand-dark: var(--ember);
   --on-painting: var(--parchment);
@@ -169,6 +181,12 @@
   --wave-3: var(--wave-day-3);
   --wave-4: var(--wave-day-4);
   --on-painting: var(--graphite);
+  --title-dot-1: var(--dot-green-deep);
+  --title-dot-2: var(--dot-blue-deep);
+  --title-dot-3: var(--dot-pink-deep);
+  --title-dot-4: var(--dot-purple-deep);
+  --title-dot-shadow: var(--dot-shadow-day); /* a 1px drop under each dot lifts the title off the lavender */
+  --title-dot-fill: .78;
 
   --canvas: var(--parchment);
   --card: var(--paper-white);
