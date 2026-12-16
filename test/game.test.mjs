@@ -473,3 +473,19 @@ test('a game saved with 16 desks gains the new desks without touching the old on
   assert.equal(game.teams.BOB.teamName, null);
   assert.equal(new Set(Object.values(game.teams).map(team => team.initialBoard.join(','))).size, 36, 'every desk has its own shuffle');
 });
+
+test('the desk monitor counts every clue a team opens, across challenges', () => {
+  const game = createGame(accounts.slice(0, 1), 0);
+  const team = game.teams.TEAM01;
+  Object.assign(team, { startedAt: 1, set: 'A', stage: 2, unlocked: undefined, done: [1] });
+  const heart = () => play(game, team.id, { action: 'heart', stage: team.stage }, 1000);
+  const staff = () => publicGame(game, 'admin', 2000).teams[0];
+  assert.equal(heart().status, 200);
+  assert.equal(heart().status, 200);
+  assert.deepEqual(staff().clueLog, { 2: 2 });
+  assert.equal(play(game, team.id, { action: 'open', value: 3 }, 1500).status, 200);
+  assert.equal(heart().status, 200);
+  assert.deepEqual(staff().clueLog, { 2: 2, 3: 1 }, 'switching keeps the earlier challenge in the count');
+  team.cluesTaken[4] = 3;
+  assert.equal(staff().cluesUsed, 6, 'closed challenges stay counted');
+});

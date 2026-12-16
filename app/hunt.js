@@ -722,17 +722,20 @@ function Admin({ data, now, busy, send }) {
     <Standings data={data} now={now} expanded />
     {data.demo && <DemoPlay demo={data.demo} />}
     <section className="panel"><h2>Desk monitor</h2><div className="scroll">
-      <table><thead><tr><th>Desk / set</th><th>Progress / clock</th><th>Hearts / wrong</th><th>Tab switches</th><th>Coordinator action</th></tr></thead>
+      <table><thead><tr><th>Desk / set</th><th>Progress / clock</th><th>Hearts, clues, wrong</th><th>Tab switches</th><th>Coordinator action</th></tr></thead>
         <tbody>{data.teams.map(t => {
           const completed = t.done.length;
           return <tr key={t.id}>
-            <th>{t.teamName ?? '—'}<br /><small>{t.name}, {t.claimed ? 'laptop connected' : 'desk free'}</small>
+            <th>{t.teamName ?? t.name}<br /><small>{t.teamName ? `${t.name}, ` : ''}{t.claimed ? 'laptop connected' : 'desk free'}</small>
               <SheetPicker team={t} busy={busy} send={send} /></th>
             <td>{completed}/13 · <span className="clock">{t.startedAt === null ? 'not started' : timecode(clockOf(t, now))}</span>
               <br /><small>{t.startedAt === null ? '' : t.status === 'running' && !t.set ? 'Needs a question set'
                 : t.status === 'running' ? `On challenge ${t.stage === 14 ? 'sentence' : num(t.stage)}`
                 : t.cancelledBy ? 'Cancelled by coordinator' : statusText[t.status]}</small></td>
-            <td>{t.hearts} / {t.totalWrong}
+            <td><span className="hearts" role="img" aria-label={`${t.hearts} of 3 hearts left`}>{'♥'.repeat(t.hearts)}{'♡'.repeat(3 - t.hearts)}</span>
+              <br /><small>{t.cluesUsed} {t.cluesUsed === 1 ? 'clue' : 'clues'} used, {t.totalWrong} wrong</small>
+              {!!t.cluesUsed && <ul className="clue-log">{Object.entries(t.clueLog).map(([n, count]) =>
+                <li key={n}>/{num(Number(n))}: {count} {count === 1 ? 'clue' : 'clues'}</li>)}</ul>}
               {t.until > now && <small className="block">Locked {Math.ceil((t.until - now) / 1000)}s</small>}
               {!!t.attempts.length && <details><summary>Attempts</summary><ul>{[...t.attempts].reverse().map((attempt, i) =>
                 <li key={i}>#{attempt.stage} {attempt.kind}: {attempt.correct ? 'correct' : 'wrong'} · {new Date(attempt.at).toLocaleTimeString()}</li>)}</ul></details>}
@@ -756,9 +759,9 @@ function SheetPicker({ team, busy, send }) {
   const locked = team.done.some(n => n >= 2 && n <= 12 && n !== 7);
   const empty = team.teamName === null;
   const shown = empty ? '' : team.set ?? '';
-  return <label className="sheet">Question set
+  return <label className="sheet"><span className="sr-only">Question set</span>
     <select value={shown} disabled={busy || locked || empty} onChange={event => event.target.value && send('set-sheet', event.target.value, team.id)}>
-      {!shown && <option value="">Choose…</option>}
+      {!shown && <option value="">Set: choose…</option>}
       <option value="A">Set 1</option><option value="B">Set 2</option>
     </select></label>;
 }
