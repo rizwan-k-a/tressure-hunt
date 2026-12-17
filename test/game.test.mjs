@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomInt } from 'node:crypto';
-import { createGame, play, publicGame, keyPassages, circuitTargets, bulbGates, rankings, elapsed, upgradeGame, demoPlay } from '../lib/game.mjs';
+import { createGame, play, publicGame, keyPassages, keyQr, keyPosition, circuitTargets, bulbGates, rankings, elapsed, upgradeGame, demoPlay } from '../lib/game.mjs';
 import { roster } from '../lib/roster.mjs';
 import { questions, quizStages, isCorrect } from '../lib/questions.mjs';
 import { evaluateCircuit, gateOptions, slide, solved, shuffledBoard, swap, drop } from '../lib/puzzles.mjs';
@@ -384,18 +384,19 @@ test("the coordinator can delete one team's data, even mid-game, and it leaves t
   assert.equal(play(game, 'OSCAR', { action: 'clock-in', value: 'c', teamName: 'New Oscar', set: 'A' }, 50).status, 200);
 });
 
-test('challenge 7 sends each set to its QR; the digit sum points at the position-7 word', () => {
-  for (const [set, number] of [['A', 39], ['B', 78]]) {
+test('challenge 7 sends both sets to the entrance quadrangle; QR 39 or 84 both point at word 12', () => {
+  for (const number of keyQr) assert.equal(String(number).split('').reduce((sum, digit) => sum + Number(digit), 0), keyPosition);
+  assert.equal(keyPosition, 12);
+  for (const set of ['A', 'B']) {
     const words = keyPassages[set].split(/\s+/);
-    const position = String(number).split('').reduce((sum, digit) => sum + Number(digit), 0);
     assert.equal(words.filter(word => word === 'I').length, 1, 'the key word appears once');
-    assert.equal(words[position - 1], 'I', `set ${set}: QR ${number}`);
+    assert.equal(words[keyPosition - 1], 'I', `set ${set}`);
   }
   const game = createGame(accounts.slice(0, 1), 0);
   Object.assign(game.teams.TEAM01, { startedAt: 0, stage: 7, set: 'B' });
-  assert.deepEqual(publicGame(game, 'TEAM01', 1).key, { place: 'the third floor', passage: keyPassages.B });
+  assert.deepEqual(publicGame(game, 'TEAM01', 1).key, { place: 'the entrance quadrangle', passage: keyPassages.B });
   game.teams.TEAM01.set = 'A';
-  assert.equal(publicGame(game, 'TEAM01', 1).key.place, 'the quadrangle');
+  assert.equal(publicGame(game, 'TEAM01', 1).key.place, 'the entrance quadrangle');
   game.teams.TEAM01.stage = 2;
   assert.equal(publicGame(game, 'TEAM01', 1).key, null);
 });

@@ -128,7 +128,7 @@ Open questions for Rizu: should the clock stop on the correct sentence instead? 
 ## Round 1 flow (Dec 14 revision)
 
 - Unlock order (Dec 15): 1 first; then 2 to 6 in any order; all of 2 to 6 open 7; 7 opens 8 to 12 in any order; all of 8 to 12 open 13 (`tiers` in lib/game.mjs). The stage map switches between open challenges.
-- Challenge 7 sends Set 1 to the quadrangle and Set 2 to the third floor. The QR there gives a number; its digit sum is the position of the key word in that set's passage on screen (the 7th word of the sentence; checked against Vercel env `HUNT_GATE7_PASSWORD`).
+- Challenge 7 sends both sets to the entrance quadrangle. The QR there shows 39 or 84; either digit sum is 12, the position of the key word in each set's passage on screen (the 7th word of the sentence; checked against Vercel env `HUNT_GATE7_PASSWORD`).
 - Challenge 13 (logic-gate circuit) opens only after 1 to 12 are all done; the sentence opens after 13.
 - No coordinator codes during play. Teams pick Set 1 or Set 2 on the clock-in form (the venue tells them which); it can't change afterwards. The coordinator can correct a wrong pick in `/admin` until the team answers a sheet question.
 - Set 1 plays on a light paper theme, Set 2 on the dark theme (whole page, circuit included). Light is the default (login, coordinator, Set 1); Set 2 starts dark. A Light/Dark toggle in the header lets anyone switch (desk managers decide), kept per laptop. Login is one screen: desk, set, team name. Parallax on background layers (off with reduced motion). Coordinator console has a Demo play: step through Set 1 or Set 2 with every clue and answer shown (admin-only data).
