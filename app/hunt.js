@@ -562,7 +562,7 @@ function Challenge({ data, now, busy, send }) {
           <h3>Find the key</h3>
           <Landscape className="gate-art" />
           {data.key ? <>
-            <p className="prompt">Go to {data.key.place} and scan the QR there. Its number leads you to the key: one word of the passage below.</p>
+            <p className="prompt">Go to {data.key.place} and find the WiFi password there. Its numbers lead you to the key: one word of the passage below.</p>
             <blockquote className="passage">{data.key.passage}</blockquote>
           </> : <p className="prompt">Your question set isn’t chosen yet, so the key’s location is hidden. Ask the coordinator.</p>}
         </div>
