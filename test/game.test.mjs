@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomInt } from 'node:crypto';
-import { createGame, play, publicGame, keyPassages, keyQr, keyPosition, circuitTargets, bulbGates, rankings, elapsed, upgradeGame, demoPlay } from '../lib/game.mjs';
+import { createGame, play, publicGame, keyPassages, keyWifi, keyPosition, circuitTargets, bulbGates, rankings, elapsed, upgradeGame, demoPlay } from '../lib/game.mjs';
 import { roster } from '../lib/roster.mjs';
 import { questions, quizStages, isCorrect } from '../lib/questions.mjs';
 import { evaluateCircuit, gateOptions, slide, solved, shuffledBoard, swap, drop } from '../lib/puzzles.mjs';
@@ -384,8 +384,8 @@ test("the coordinator can delete one team's data, even mid-game, and it leaves t
   assert.equal(play(game, 'OSCAR', { action: 'clock-in', value: 'c', teamName: 'New Oscar', set: 'A' }, 50).status, 200);
 });
 
-test('challenge 7 sends both sets to the entrance quadrangle; QR 39 or 84 both point at word 12', () => {
-  for (const number of keyQr) assert.equal(String(number).split('').reduce((sum, digit) => sum + Number(digit), 0), keyPosition);
+test('challenge 7 sends both sets to the entrance quadrangle; WiFi password 39 or 84 both point at word 12', () => {
+  for (const number of keyWifi) assert.equal(String(number).split('').reduce((sum, digit) => sum + Number(digit), 0), keyPosition);
   assert.equal(keyPosition, 12);
   for (const set of ['A', 'B']) {
     const words = keyPassages[set].split(/\s+/);
