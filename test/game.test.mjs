@@ -505,3 +505,11 @@ test('the desk monitor counts every clue a team opens, across challenges', () =>
   team.cluesTaken[4] = 3;
   assert.equal(staff().cluesUsed, 6, 'closed challenges stay counted');
 });
+
+test('the clock-in list shows every desk in number order', () => {
+  const game = createGame(roster, 0);
+  const desks = publicGame(game, null, 0).desks;
+  assert.equal(desks.length, 36);
+  assert.deepEqual(desks.map(desk => desk.number), Array.from({ length: 36 }, (_, i) => i + 1));
+  assert.equal(desks[3].name, 'Pam');
+});
