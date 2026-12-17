@@ -456,7 +456,8 @@ function HeartClues({ clues, team, now, busy, send, total }) {
   </section>;
 }
 
-// Picture puzzle: drag a piece onto any square to swap them, or tap two squares. Works with mouse, touch and keyboard.
+// Picture puzzle: drag a piece into the empty square, or tap a piece and then the empty square. Filled squares
+// never take a drop, so pieces never trade places. Works with mouse, touch and keyboard.
 function DragPuzzle({ board, busy, send }) {
   const [held, setHeld] = useState(null);
   const [drag, setDrag] = useState(null);
@@ -468,7 +469,8 @@ function DragPuzzle({ board, busy, send }) {
     const el = document.elementFromPoint(x, y)?.closest('[data-cell]');
     return el && grid.current?.contains(el) ? Number(el.dataset.cell) : null;
   };
-  const swapTo = (from, to) => { setHeld(null); if (to !== null && to !== from) send('swap', [from, to]); };
+  const gap = board.indexOf(0);
+  const swapTo = (from, to) => { setHeld(null); if (to === gap && from !== to && board[from]) send('swap', [from, to]); };
   useEffect(() => {
     if (!drag) return;
     const move = event => {
@@ -491,16 +493,16 @@ function DragPuzzle({ board, busy, send }) {
     return () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
   }, [drag !== null]);
   return <div className="puzzle">
-    <div className={`vault ${drag?.moved ? 'dragging' : ''}`} ref={grid} role="group" aria-label="Picture puzzle: drag or tap two squares to swap them">
+    <div className={`vault ${drag?.moved ? 'dragging' : ''}`} ref={grid} role="group" aria-label="Picture puzzle: drag a piece into the empty square, or tap a piece and then the empty square">
       {board.map((tile, i) => <button type="button" key={i} data-cell={i}
         className={['tile', tile ? '' : 'blank', held === i ? 'held' : '', drag?.moved && drag.from === i ? 'lifting' : '',
-          drag?.moved && drag.over === i && drag.from !== i ? 'target' : ''].join(' ')}
+          drag?.moved && drag.over === i && i === gap ? 'target' : ''].join(' ')}
         style={art(tile)} disabled={busy} aria-pressed={held === i}
         aria-label={`${tile ? `Piece ${tile}` : 'Empty square'}, square ${i + 1}${held === i ? ', picked up' : ''}`}
         onPointerDown={event => { if (!tile || busy || event.button > 0) return; event.preventDefault(); live.current = { from: i, sx: event.clientX, sy: event.clientY, x: event.clientX, y: event.clientY, moved: false, over: i, size: event.currentTarget.offsetWidth }; setDrag(live.current); }}
         onClick={() => {
           if (dragged.current) { dragged.current = false; return; }
-          if (held === null) { if (tile) setHeld(i); } else swapTo(held, i);
+          if (tile) setHeld(held === i ? null : i); else if (held !== null) swapTo(held, i);
         }}>{tile ? <small>{tile}</small> : ' '}</button>)}
     </div>
     {drag?.moved && board[drag.from] > 0 && <div className="tile tile--ghost" aria-hidden="true"
@@ -517,7 +519,7 @@ function Challenge({ data, now, busy, send }) {
   const clues = question?.clues ?? data.puzzleClues;
   const heartClues = clues && <HeartClues clues={clues} team={team} now={now} busy={busy} send={send} total={data.clueTotal} />;
   if (team.stage === 1) return <>
-    <p>Drag a piece onto another square to swap them, or tap two squares. Rebuild the picture with the gap at the bottom right.</p>
+    <p>Drag a piece into the empty square, or tap a piece and then the empty square. Rebuild the picture with the gap at the bottom right.</p>
     <div className="play-split play-split--puzzle">
       <DragPuzzle board={team.board} busy={busy} send={send} />
       <div className="play-side">

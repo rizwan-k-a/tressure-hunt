@@ -4,7 +4,21 @@ import { randomInt } from 'node:crypto';
 import { createGame, play, publicGame, keyPassages, circuitTargets, bulbGates, rankings, elapsed, upgradeGame, demoPlay } from '../lib/game.mjs';
 import { roster } from '../lib/roster.mjs';
 import { questions, quizStages, isCorrect } from '../lib/questions.mjs';
-import { evaluateCircuit, gateOptions, slide, solved, shuffledBoard, swap } from '../lib/puzzles.mjs';
+import { evaluateCircuit, gateOptions, slide, solved, shuffledBoard, swap, drop } from '../lib/puzzles.mjs';
+
+// Drops that solve a board: fill the gap with the piece that belongs there; at the bottom right, move any
+// misplaced piece into the gap.
+function solveDrops(board) {
+  const drops = [];
+  let b = [...board];
+  while (b.join() !== solved.join()) {
+    const gap = b.indexOf(0);
+    const from = gap < 8 ? b.indexOf(gap + 1) : b.findIndex((tile, i) => tile && tile !== i + 1);
+    drops.push([from, gap]);
+    b = drop(b, from, gap);
+  }
+  return drops;
+}
 
 const accounts = [{ id: 'TEAM01', number: 1, name: 'Odd' }, { id: 'TEAM02', number: 2, name: 'Even' }];
 const circuit = ['XOR', 'AND', 'NAND', 'AND', 'AND', 'AND', 'OR', 'AND'];
@@ -113,10 +127,9 @@ test('two-team competition: free order 1-7, Wi-Fi unlocks 8-12, then the circuit
     assert.equal(run(id, 'open', team.stage, 3).status, 409, 'case files wait for the picture puzzle');
     assert.equal(run(id, 'open', team.stage, 7).status, 409);
     if (team.set === 'B') buyPuzzleClue(1);
-    // Drag-and-drop: swap each piece into its home square.
-    for (let i = 0; i < 8 && !team.done.includes(1); i++) {
-      if (team.board[i] !== i + 1) assert.equal(run(id, 'swap', 1, [team.board.indexOf(i + 1), i]).status, 200);
-    }
+    // Slide pieces into the gap until the picture is whole (drags count only as the same slide).
+    for (const move of solveDrops(team.board)) assert.equal(run(id, 'swap', 1, move).status, 200);
+    assert.ok(team.done.includes(1));
     assert.ok(team.words.includes('Sometimes'));
     assert.deepEqual(publicGame(game, id, now).team.unlocked, [2, 3, 4, 5, 6]);
     assert.equal(run(id, 'open', team.stage, 1).status, 409, 'a finished challenge stays closed');
@@ -405,17 +418,19 @@ test('the coordinator demo play covers both sets with every clue and answer; tea
   assert.equal('demo' in publicGame(game, null, 1), false);
 });
 
-test('picture puzzle: drag and drop swaps any two squares and solves the board', () => {
+test('picture puzzle: a piece can be dropped only on the empty square', () => {
+  assert.deepEqual(drop([1, 2, 3, 4, 5, 6, 7, 0, 8], 8, 7), solved);
+  assert.equal(drop(solved, 0, 6), null, 'two pieces never trade places');
+  assert.equal(drop(solved, 8, 0), null, 'the empty square is not a piece');
   assert.deepEqual(swap([1, 2, 3, 4, 5, 6, 7, 0, 8], 7, 8), solved);
-  assert.equal(swap(solved, 2, 2), null);
-  assert.equal(swap(solved, 0, 9), null);
-  assert.equal(swap(solved, '1', 2), null);
   const game = createGame(accounts.slice(0, 1), 0);
   const id = 'TEAM01';
-  Object.assign(game.teams[id], { startedAt: 1, set: 'A', board: [2, 1, 3, 4, 5, 6, 7, 0, 8] });
-  assert.equal(play(game, id, { action: 'swap', stage: 1, value: [0, 0] }, 10).status, 400);
-  assert.equal(play(game, id, { action: 'swap', stage: 1, value: [0, 1] }, 10).status, 200);
-  assert.equal(play(game, id, { action: 'swap', stage: 1, value: [7, 8] }, 20).status, 200);
+  Object.assign(game.teams[id], { startedAt: 1, set: 'A', board: [8, 2, 3, 4, 5, 6, 7, 0, 1] });
+  const move = value => play(game, id, { action: 'swap', stage: 1, value }, 10);
+  assert.equal(move([0, 8]).status, 400, 'dropping on a filled square does nothing');
+  assert.deepEqual(game.teams[id].board, [8, 2, 3, 4, 5, 6, 7, 0, 1]);
+  assert.equal(move([0, 7]).status, 200, 'any piece can go to the empty square, near or far');
+  assert.equal(move([8, 0]).status, 200);
   assert.ok(game.teams[id].done.includes(1));
   assert.ok(game.teams[id].words.includes('Sometimes'));
 });
@@ -438,7 +453,8 @@ test('picture puzzle hearts slide pieces home two at a time and survive a board 
   const run = (action, value, now = 10) => play(game, 'TEAM01', { action, stage: 1, value }, now);
   assert.equal(run('heart').status, 200);
   assert.deepEqual(team.board.slice(0, 2), [1, 2]);
-  assert.equal(run('swap', [8, 2]).status, 200);
+  assert.equal(run('swap', [2, 0]).status, 400, 'no drop onto a filled square');
+  assert.equal(run('swap', [2, team.board.indexOf(0)]).status, 200);
   assert.equal(run('reset-board').status, 200);
   assert.deepEqual(team.board.slice(0, 2), [1, 2], 'placed pieces stay after a reset');
   run('heart');
@@ -447,7 +463,7 @@ test('picture puzzle hearts slide pieces home two at a time and survive a board 
   assert.equal(team.hearts, 0);
   assert.equal(run('heart').status, 409, 'three helps only');
   assert.equal(team.done.includes(1), false);
-  assert.equal(run('swap', [6, 7]).status, 200);
+  for (const move of solveDrops(team.board)) assert.equal(run('swap', move).status, 200);
   assert.ok(team.done.includes(1));
 });
 
