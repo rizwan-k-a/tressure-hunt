@@ -288,7 +288,7 @@ function Login({ mode, desks = [], round = 1, busy, send, onSet, onPick }) {
           <label>Character<select name="account" value={desk} onChange={event => setDesk(event.target.value)} required>
             <option value="" disabled>Choose a desk</option>
             {desks.map(item => <option key={item.id} value={item.id} disabled={item.claimed}>
-              {item.name}{item.claimed ? ' (taken)' : item.registered ? ' (rejoin)' : ''}</option>)}
+              {item.name}’s team{item.number ? ` (${String(item.number).padStart(2, '0')})` : ''}{item.claimed ? ', taken' : item.registered ? ', rejoin' : ''}</option>)}
           </select></label>
           {needsSet && <fieldset className="set-picker"><legend>Question set</legend>
             {[['A', 'Set 1', 'Light paper'], ['B', 'Set 2', 'Dark paper']].map(([value, label, look]) =>
